@@ -1,0 +1,38 @@
+<?php
+/** menu.php — Toutes les sections de l'administration (utile surtout sur téléphone). */
+require_once __DIR__ . '/../includes/auth.php';
+$u = require_role('admin');
+
+$sections = [
+    ['admin/validations.php', 'shield-check', 'Validations', 'Inscriptions, paiements, contributions'],
+    ['admin/surveillance.php', 'eye', 'Surveillance', 'Suivi disciplinaire'],
+    ['admin/galerie.php', 'camera', 'Galerie', 'Photos et souvenirs'],
+    ['admin/ecrits.php', 'pen', 'Écrits', 'Articles et témoignages'],
+    ['admin/journal.php', 'search', 'Journal d\'audit', 'Qui a fait quoi'],
+    ['admin/etudiants.php', 'users', 'Étudiants', 'Liste, inscription, export'],
+    ['admin/enseignants.php', 'briefcase', 'Professeurs', 'Comptes et spécialités'],
+    ['admin/filieres.php', 'layers', 'Filières', 'Programmes et frais'],
+    ['admin/cours.php', 'book', 'Cours', 'Semestres, crédits, affectation'],
+    ['admin/emploi.php', 'calendar', 'Emploi du temps', 'Séances et salles'],
+    ['admin/notes.php', 'check', 'Notes', 'Consulter et corriger'],
+    ['admin/presences.php', 'check-sq', 'Présences', 'Fiches par séance'],
+    ['admin/bulletins.php', 'file', 'Bulletins', 'Générer en PDF'],
+    ['admin/paiements.php', 'wallet', 'Paiements', 'Reçus et impayés'],
+    ['admin/communiques.php', 'bell', 'Communiqués', 'Annonces aux étudiants'],
+    ['admin/messages.php', 'inbox', 'Messages', 'Formulaire de contact'],
+    ['admin/exploits.php', 'award', 'Exploits', 'Réussites du site'],
+    ['admin/parametres.php', 'sliders', 'Paramètres', 'Plus de 50 réglages'],
+    ['site/accueil.php', 'globe', 'Site public', 'Voir le site'],
+    ['profil.php', 'user', 'Mon profil', 'Mot de passe'],
+    ['logout.php', 'log-out', 'Déconnexion', 'Quitter'],
+];
+
+$titre_page = 'Menu';
+require __DIR__ . '/../includes/header.php';
+?>
+<div class="tiles">
+  <?php foreach ($sections as [$href, $ic, $titre, $sous]): ?>
+    <a class="tile" href="<?= e(url($href)) ?>"><span class="ic"><?= icon($ic) ?></span><?= e($titre) ?><small><?= e($sous) ?></small></a>
+  <?php endforeach; ?>
+</div>
+<?php require __DIR__ . '/../includes/footer.php'; ?>

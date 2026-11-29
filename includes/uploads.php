@@ -1,0 +1,181 @@
+<?php
+/**
+ * uploads.php — Envoi de fichiers SÉCURISÉ (photos, signatures, galerie, pièces justificatives).
+ *
+ * Règles de sécurité (comme sur un site professionnel) :
+ *  1. on ne fait JAMAIS confiance au nom ni au type envoyés par le navigateur ;
+ *  2. le vrai type est lu dans le contenu du fichier (finfo) et doit être une image autorisée ;
+ *  3. les images sont RE-DESSINÉES avec GD : cela supprime tout code caché et les métadonnées (GPS...) ;
+ *  4. le nom est remplacé par un nom aléatoire ; l'extension est imposée par nous ;
+ *  5. les pièces justificatives vont dans storage/ (inaccessible depuis le navigateur) ;
+ *  6. dans uploads/, un .htaccess interdit l'exécution de tout script PHP.
+ */
+
+const RACINE_APP = __DIR__ . '/..';
+const IMAGES_AUTORISEES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+/** Un fichier a-t-il été choisi dans ce champ ? */
+function upload_present(string $champ): bool
+{
+    return isset($_FILES[$champ]) && is_array($_FILES[$champ]) && ($_FILES[$champ]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+}
+
+/** Vérifie l'envoi (erreurs PHP, taille, fichier réellement envoyé en HTTP). */
+function upload_verifier(string $champ, int $max_octets): array
+{
+    $f = $_FILES[$champ] ?? null;
+    if (!$f || !is_array($f) || is_array($f['error'] ?? null)) throw new RuntimeException('Fichier invalide.');
+    $messages = [
+        UPLOAD_ERR_INI_SIZE => 'Le fichier est trop gros.', UPLOAD_ERR_FORM_SIZE => 'Le fichier est trop gros.',
+        UPLOAD_ERR_PARTIAL => 'Envoi interrompu : réessaie.', UPLOAD_ERR_NO_TMP_DIR => 'Dossier temporaire manquant sur le serveur.',
+        UPLOAD_ERR_CANT_WRITE => 'Impossible d\'enregistrer le fichier sur le serveur.',
+    ];
+    if ($f['error'] !== UPLOAD_ERR_OK) throw new RuntimeException($messages[$f['error']] ?? 'Erreur pendant l\'envoi du fichier.');
+    if ($f['size'] > $max_octets) throw new RuntimeException('Le fichier dépasse ' . round($max_octets / 1048576, 1) . ' Mo.');
+    if (!is_uploaded_file($f['tmp_name'])) throw new RuntimeException('Fichier invalide.');
+    return $f;
+}
+
+function upload_mime(string $tmp): string
+{
+    $fi = new finfo(FILEINFO_MIME_TYPE);
+    return (string)$fi->file($tmp);
+}
+
+function upload_nom(): string
+{
+    return bin2hex(random_bytes(16));
+}
+
+/** Ouvre une image avec GD (après contrôle de la taille en pixels). */
+function upload_ouvrir_image(string $tmp, string $mime): GdImage
+{
+    $dim = @getimagesize($tmp);
+    if (!$dim || $dim[0] < 1 || $dim[1] < 1) throw new RuntimeException('Ce fichier n\'est pas une image valide.');
+    if ($dim[0] * $dim[1] > 40_000_000) throw new RuntimeException('Image trop grande (dimensions).');
+    $img = match ($mime) {
+        'image/jpeg' => @imagecreatefromjpeg($tmp),
+        'image/png'  => @imagecreatefrompng($tmp),
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($tmp) : false,
+        default      => false,
+    };
+    if (!$img) throw new RuntimeException('Image illisible. Utilise un fichier JPG ou PNG.');
+    // Redresse les photos de téléphone (orientation EXIF)
+    if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+        $ex = @exif_read_data($tmp);
+        $o = (int)($ex['Orientation'] ?? 1);
+        $angle = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
+        if ($angle) $img = imagerotate($img, $angle, 0) ?: $img;
+    }
+    return $img;
+}
+
+/** Réduit une image pour qu'elle tienne dans $max pixels de large/haut. */
+function upload_reduire(GdImage $img, int $max): GdImage
+{
+    $w = imagesx($img); $h = imagesy($img);
+    if ($w <= $max && $h <= $max) return $img;
+    $r = min($max / $w, $max / $h);
+    return imagescale($img, max(1, (int)round($w * $r)), max(1, (int)round($h * $r)), IMG_BICUBIC) ?: $img;
+}
+
+function upload_ecrire(GdImage $img, string $chemin_abs, bool $png): void
+{
+    if ($png) { imagesavealpha($img, true); $ok = imagepng($img, $chemin_abs, 6); }
+    else      { $ok = imagejpeg($img, $chemin_abs, 84); }
+    if (!$ok) throw new RuntimeException('Impossible d\'enregistrer l\'image.');
+    @chmod($chemin_abs, 0644);
+}
+
+function upload_dossier(string $relatif): string
+{
+    $abs = RACINE_APP . '/' . $relatif;
+    if (!is_dir($abs) && !@mkdir($abs, 0755, true)) throw new RuntimeException('Dossier d\'envoi introuvable : ' . $relatif);
+    return $abs;
+}
+
+/**
+ * Photo d'identité / de profil : recadrée en carré, 480 px, JPEG.
+ * Retourne le chemin relatif (ex. uploads/photos/ab12….jpg).
+ */
+function enregistrer_photo(string $champ, string $sous_dossier = 'photos', int $cote = 480): string
+{
+    $f = upload_verifier($champ, 4 * 1048576);
+    $mime = upload_mime($f['tmp_name']);
+    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Format non accepté : envoie une photo JPG ou PNG.');
+    $nom = upload_nom();
+    $rel = "uploads/$sous_dossier/$nom.jpg";
+    $abs = upload_dossier("uploads/$sous_dossier") . "/$nom.jpg";
+    if (!extension_loaded('gd')) {   // sans GD : on garde le fichier déjà contrôlé (jpg/png uniquement)
+        if ($mime !== 'image/jpeg') throw new RuntimeException('Active l\'extension GD de PHP (php.ini) pour envoyer ce format.');
+        if (!move_uploaded_file($f['tmp_name'], $abs)) throw new RuntimeException('Impossible d\'enregistrer la photo.');
+        return $rel;
+    }
+    $img = upload_ouvrir_image($f['tmp_name'], $mime);
+    $w = imagesx($img); $h = imagesy($img); $c = min($w, $h);
+    $carre = imagecrop($img, ['x' => (int)(($w - $c) / 2), 'y' => (int)(($h - $c) / 2), 'width' => $c, 'height' => $c]) ?: $img;
+    $carre = upload_reduire($carre, $cote);
+    upload_ecrire($carre, $abs, false);
+    return $rel;
+}
+
+/**
+ * Image libre (galerie, couverture d'écrit, logo, signature, cachet).
+ * $png = true : on garde la transparence (signatures, cachet, logo).
+ * Retourne [chemin, miniature] (miniature = '' si non demandée).
+ */
+function enregistrer_image(string $champ, string $sous_dossier, int $max_px = 1600, bool $png = false, bool $miniature = false): array
+{
+    $f = upload_verifier($champ, 6 * 1048576);
+    $mime = upload_mime($f['tmp_name']);
+    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Format non accepté : envoie une image JPG ou PNG.');
+    if (!extension_loaded('gd')) throw new RuntimeException('Active l\'extension GD de PHP (php.ini : extension=gd) pour envoyer des images.');
+    $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), $max_px);
+    $nom = upload_nom();
+    $ext = $png ? 'png' : 'jpg';
+    $dossier = upload_dossier("uploads/$sous_dossier");
+    upload_ecrire($img, "$dossier/$nom.$ext", $png);
+    $mini = '';
+    if ($miniature) {
+        $m = imagescale($img, 520, -1, IMG_BICUBIC) ?: $img;
+        upload_ecrire($m, "$dossier/{$nom}_t.$ext", $png);
+        $mini = "uploads/$sous_dossier/{$nom}_t.$ext";
+    }
+    return ["uploads/$sous_dossier/$nom.$ext", $mini];
+}
+
+/**
+ * Pièce justificative (CNI, acte de naissance, relevé du bac, diplôme) : JPG, PNG ou PDF.
+ * Rangée dans storage/pieces/, JAMAIS accessible directement : on la lit via fichier.php (admin ou propriétaire).
+ */
+function enregistrer_piece(string $champ): string
+{
+    $f = upload_verifier($champ, 4 * 1048576);
+    $mime = upload_mime($f['tmp_name']);
+    $nom = upload_nom();
+    $dossier = upload_dossier('storage/pieces');
+    if ($mime === 'application/pdf') {
+        $debut = (string)file_get_contents($f['tmp_name'], false, null, 0, 5);
+        if ($debut !== '%PDF-') throw new RuntimeException('PDF invalide.');
+        if (!move_uploaded_file($f['tmp_name'], "$dossier/$nom.pdf")) throw new RuntimeException('Impossible d\'enregistrer la pièce.');
+        @chmod("$dossier/$nom.pdf", 0644);
+        return "storage/pieces/$nom.pdf";
+    }
+    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Pièce justificative : envoie un PDF, un JPG ou un PNG.');
+    if (!extension_loaded('gd')) {
+        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie la pièce en PDF ou en JPG.');
+        if (!move_uploaded_file($f['tmp_name'], "$dossier/$nom.jpg")) throw new RuntimeException('Impossible d\'enregistrer la pièce.');
+        return "storage/pieces/$nom.jpg";
+    }
+    $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), 1800);
+    upload_ecrire($img, "$dossier/$nom.jpg", false);
+    return "storage/pieces/$nom.jpg";
+}
+
+/** Supprime un fichier d'envoi (uniquement dans uploads/ ou storage/, avec un nom généré par nous). */
+function supprimer_fichier(?string $chemin): void
+{
+    if ($chemin && preg_match('#^(uploads/[a-z]+|storage/pieces)/[a-f0-9]{32}(_t)?\.(jpg|png|pdf)$#', $chemin)) {
+        @unlink(RACINE_APP . '/' . $chemin);
+    }
+}

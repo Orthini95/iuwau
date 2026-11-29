@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /secretaire/
+Disallow: /enseignant/
+Disallow: /etudiant/
+Disallow: /pdf/
+Disallow: /storage/
+Disallow: /includes/
+Disallow: /login.php
+Disallow: /inscription.php

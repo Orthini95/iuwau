@@ -1,0 +1,10 @@
+# Ne JAMAIS publier : mots de passe, certificats, fichiers envoyés par les utilisateurs
+config.local.php
+ca.pem
+*.pem
+.env
+storage/preuves/*
+storage/pieces/*
+uploads/*
+!uploads/.gitkeep
+!storage/preuves/.gitkeep

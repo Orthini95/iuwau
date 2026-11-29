@@ -1,0 +1,320 @@
+<?php
+/**
+ * auth.php — En-têtes de sécurité, sessions, connexion et contrôle des rôles.
+ * Chaque page protégée commence par require_login() ou require_role().
+ *
+ * Sécurité mise en place (voir aussi uploads.php et le README) :
+ *  - en-têtes HTTP de sécurité (CSP sans aucun script, anti-clickjacking, nosniff...) ;
+ *  - cookie de session httponly + samesite + secure (HTTPS) + mode strict ;
+ *  - déconnexion automatique après inactivité, durée de vie maximale, lien à l'appareil ;
+ *  - blocage anti force brute par e-mail ET par adresse IP (table tentatives_connexion) ;
+ *  - message d'erreur identique pour « compte inconnu » et « mot de passe faux » ;
+ *  - le compte est relu en base à chaque page : suspension et changement de rôle immédiats ;
+ *  - journal d'audit des connexions et des actions sensibles.
+ */
+require_once __DIR__ . '/helpers.php';
+
+/** En-têtes HTTP de sécurité envoyés avec chaque page. */
+function envoyer_en_tetes_securite(): void
+{
+    if (headers_sent()) return;
+    header_remove('X-Powered-By');
+    // Aucune page n'a besoin de JavaScript : on l'interdit totalement (même en cas de faille XSS).
+    header("Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+         . "font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    header('Cross-Origin-Opener-Policy: same-origin');
+    header('Cross-Origin-Resource-Policy: same-origin');
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
+function est_https(): bool
+{
+    return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+}
+
+envoyer_en_tetes_securite();
+
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_httponly', '1');
+    if (defined('SESSIONS_DB') && SESSIONS_DB) {   // sessions en base (Vercel, plusieurs serveurs…)
+        require_once __DIR__ . '/session_db.php';
+        session_set_save_handler(new SessionBase(), true);
+    }
+    session_name('IUWAUSID');
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => est_https(), 'httponly' => true, 'samesite' => 'Lax']);
+    session_start();
+}
+
+/** Détruit la session (déconnexion). */
+function fermer_session(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => 'Lax']);
+    }
+    session_destroy();
+}
+
+/** Contrôles de session à chaque requête : inactivité, durée maximale, appareil. */
+function controler_session(): void
+{
+    if (empty($_SESSION['user'])) return;
+    $maintenant = time();
+    $duree = max(5, (int)param('session_duree')) * 60;
+    $ua = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $expire = ($maintenant - ($_SESSION['activite'] ?? $maintenant)) > $duree
+           || ($maintenant - ($_SESSION['debut'] ?? $maintenant)) > 12 * 3600;
+    if ($expire || !hash_equals($_SESSION['ua'] ?? $ua, $ua)) {
+        $motif = $expire ? 'Tu as été déconnecté(e) après une période d\'inactivité.' : 'Session invalide : reconnecte-toi.';
+        journaliser($expire ? 'session_expiree' : 'session_invalide', '', $_SESSION['user']['id'] ?? null);
+        fermer_session();
+        session_start();
+        flash('err', $motif);
+        return;
+    }
+    $_SESSION['activite'] = $maintenant;
+}
+controler_session();
+
+/**
+ * L'utilisateur connecté (tableau) ou null.
+ * Le compte est relu en base une fois par page : si l'administrateur suspend le compte
+ * ou change son rôle, c'est pris en compte immédiatement.
+ */
+function user(): ?array
+{
+    static $rafraichi = false;
+    if (empty($_SESSION['user'])) return null;
+    if (!$rafraichi) {
+        $rafraichi = true;
+        $st = db()->prepare('SELECT id, nom, prenom, email, role, statut, motif_refus, photo, mdp_a_changer FROM users WHERE id = ?');
+        $st->execute([$_SESSION['user']['id']]);
+        $u = $st->fetch();
+        if (!$u || $u['statut'] === 'suspendu') {
+            fermer_session();
+            session_start();
+            flash('err', 'Ce compte n\'est plus actif. Contacte l\'administration.');
+            return null;
+        }
+        $_SESSION['user'] = ['id' => (int)$u['id'], 'nom' => $u['nom'], 'prenom' => $u['prenom'], 'email' => $u['email'], 'role' => $u['role'],
+                             'statut' => $u['statut'], 'motif_refus' => $u['motif_refus'], 'photo' => $u['photo'], 'mdp_a_changer' => (int)$u['mdp_a_changer']];
+    }
+    return $_SESSION['user'] ?? null;
+}
+
+/** Ouvre la session d'un utilisateur (après connexion). */
+function ouvrir_session(array $u): void
+{
+    session_regenerate_id(true);   // nouvelle session = protège contre le vol de session
+    $_SESSION['user'] = [
+        'id' => (int)$u['id'], 'nom' => $u['nom'], 'prenom' => $u['prenom'], 'email' => $u['email'], 'role' => $u['role'],
+        'statut' => $u['statut'], 'motif_refus' => $u['motif_refus'] ?? null, 'photo' => $u['photo'] ?? null, 'mdp_a_changer' => (int)($u['mdp_a_changer'] ?? 0),
+    ];
+    $_SESSION['ua'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $_SESSION['debut'] = $_SESSION['activite'] = time();
+    unset($_SESSION['csrf']);
+}
+
+/** Page d'accueil de chaque espace. */
+function accueil_du_role(string $role): string
+{
+    return match ($role) {
+        'admin'      => 'admin/accueil.php',
+        'enseignant' => 'enseignant/accueil.php',
+        'secretaire' => 'secretaire/accueil.php',
+        default      => 'etudiant/accueil.php',
+    };
+}
+
+/** Où envoyer un utilisateur connecté (en attente de validation ou espace normal). */
+function destination_apres_connexion(array $u): string
+{
+    if (in_array($u['statut'] ?? 'actif', ['attente', 'refuse'], true)) return 'en_attente.php';
+    if (!empty($u['mdp_a_changer'])) return 'profil.php';
+    // Retour au lien scanné (pointage QR) après connexion
+    if (!empty($_SESSION['apres_connexion']) && preg_match('/^pointer\.php\?r=[a-z0-9]{0,24}$/', $_SESSION['apres_connexion'])) {
+        $l = $_SESSION['apres_connexion'];
+        unset($_SESSION['apres_connexion']);
+        return $l;
+    }
+    return accueil_du_role($u['role']);
+}
+
+function page_maintenance(): never
+{
+    http_response_code(503);
+    header('Retry-After: 600');
+    exit('<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maintenance</title>'
+       . '<body style="font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0;background:#f3f6fc;text-align:center;padding:20px">'
+       . '<div><h1>🔧 Maintenance</h1><p>' . e(param('message_maintenance')) . '</p></div></body></html>');
+}
+
+// Mode maintenance : seul l'administrateur connecté accède au site
+if (param_bool('mode_maintenance') && !in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['login.php', 'logout.php'], true)) {
+    $uu = user();
+    if (!$uu || $uu['role'] !== 'admin') page_maintenance();
+}
+
+/**
+ * Exige d'être connecté, sinon renvoie vers la page de choix du profil.
+ * Un compte « en attente de validation » (ou refusé) n'a accès à rien d'autre qu'à la page d'attente.
+ */
+function require_login(bool $autoriser_attente = false): array
+{
+    $u = user();
+    if (!$u) {
+        redirect('index.php');
+    }
+    csrf_verifier();
+    if (!$autoriser_attente && in_array($u['statut'], ['attente', 'refuse'], true)) {
+        redirect('en_attente.php');
+    }
+    // Mot de passe provisoire (ex. compte administrateur fourni à l'installation) : à changer d'abord
+    if ($u['mdp_a_changer'] && !in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['profil.php', 'logout.php'], true)) {
+        flash('err', 'Pour ta sécurité, choisis d\'abord un nouveau mot de passe.');
+        redirect('profil.php');
+    }
+    return $u;
+}
+
+/** Exige un des rôles donnés : require_role('admin') ou require_role('admin','enseignant'). */
+function require_role(string ...$roles): array
+{
+    $u = require_login();
+    if (!in_array($u['role'], $roles, true)) {
+        journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (rôle ' . $u['role'] . ')', (int)$u['id']);
+        http_response_code(403);
+        exit('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+           . '<body style="font-family:system-ui;padding:24px"><h2>Accès refusé</h2>'
+           . '<p>Tu n\'as pas le droit de voir cette page.</p><p><a href="' . e(url('dashboard.php')) . '">Retour à mon espace</a></p>');
+    }
+    return $u;
+}
+
+/** Exige d'être délégué de classe (étudiant nommé par l'administration). */
+function require_delegue(): array
+{
+    $u = require_role('etudiant');
+    if (!est_delegue($u)) {
+        journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (non délégué)', (int)$u['id']);
+        http_response_code(403);
+        exit('<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;padding:24px"><h2>Accès réservé</h2><p>Cette page est réservée au délégué de classe nommé par l\'administration.</p><p><a href="' . e(url('dashboard.php')) . '">Retour</a></p></body>');
+    }
+    return $u;
+}
+
+/** Exige d'être responsable d'au moins une filière (ou administrateur). */
+function require_responsable(): array
+{
+    $u = require_role('enseignant', 'admin');
+    if ($u['role'] === 'enseignant' && !est_responsable($u)) {
+        journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (non responsable)', (int)$u['id']);
+        http_response_code(403);
+        exit('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+           . '<body style="font-family:system-ui;padding:24px"><h2>Accès réservé</h2><p>Cette page est réservée aux responsables de filière.</p>'
+           . '<p><a href="' . e(url('dashboard.php')) . '">Retour à mon espace</a></p>');
+    }
+    return $u;
+}
+
+/** Identifiant de la fiche étudiant du compte connecté. */
+function etudiant_id_connecte(): int
+{
+    static $id = null;
+    if ($id === null) {
+        $st = db()->prepare('SELECT id FROM etudiants WHERE user_id = ?');
+        $st->execute([user()['id']]);
+        $id = (int)$st->fetchColumn();
+    }
+    return $id;
+}
+
+/** Identifiant de la fiche enseignant du compte connecté. */
+function enseignant_id_connecte(): int
+{
+    static $id = null;
+    if ($id === null) {
+        $st = db()->prepare('SELECT id FROM enseignants WHERE user_id = ?');
+        $st->execute([user()['id']]);
+        $id = (int)$st->fetchColumn();
+    }
+    return $id;
+}
+
+/**
+ * Y a-t-il trop d'échecs récents ? Trois verrous :
+ *  - même e-mail ET même adresse IP : $max essais (le pirate est bloqué, la vraie personne reste libre depuis son propre réseau) ;
+ *  - même adresse IP, tous comptes confondus : 4 x $max (balayage de comptes) ;
+ *  - même e-mail depuis des IP différentes : 6 x $max (attaque distribuée).
+ */
+function connexion_bloquee(string $identifiant): bool
+{
+    $max = max(3, (int)param('tentatives_max'));
+    $fenetre = max(1, (int)param('blocage_minutes'));
+    $pdo = db();
+    $base = 'SELECT COUNT(*) FROM tentatives_connexion WHERE succes = 0 AND cree_le > (NOW() - INTERVAL ' . $fenetre . ' MINUTE)';
+    $st = $pdo->prepare($base . ' AND identifiant = ? AND ip = ?');
+    $st->execute([$identifiant, ip_client()]);
+    if ((int)$st->fetchColumn() >= $max) return true;
+    $st = $pdo->prepare($base . ' AND ip = ?');
+    $st->execute([ip_client()]);
+    if ((int)$st->fetchColumn() >= $max * 4) return true;
+    $st = $pdo->prepare($base . ' AND identifiant = ?');
+    $st->execute([$identifiant]);
+    return (int)$st->fetchColumn() >= $max * 6;
+}
+
+/**
+ * Tente la connexion pour un profil donné.
+ * Retourne true si réussie, sinon le message d'erreur à afficher.
+ */
+function connecter(string $email, string $mot_de_passe, string $role): bool|string
+{
+    $email = strtolower(mb_substr(trim($email), 0, 150));
+    $pdo = db();
+    $erreur = 'Email, mot de passe ou profil incorrect.';
+
+    if (connexion_bloquee($email)) {
+        journaliser('connexion_bloquee', $email, null);
+        return 'Trop de tentatives échouées. Réessaie dans ' . max(1, (int)param('blocage_minutes')) . ' minutes.';
+    }
+    $st = $pdo->prepare('SELECT * FROM users WHERE email = ?');
+    $st->execute([$email]);
+    $u = $st->fetch();
+
+    // Même si le compte n'existe pas, on fait un password_verify : le temps de réponse ne révèle rien.
+    $hash = $u['mot_de_passe'] ?? '$2y$10$usesomesillystringforsaltuMjKq0d1gC7Gq2yq1Zl5vTn7e0hQ6dW';
+    $ok = password_verify($mot_de_passe, $hash) && $u;
+
+    if (!$ok || $u['role'] !== $role) {
+        $pdo->prepare('INSERT INTO tentatives_connexion (identifiant, ip, succes) VALUES (?,?,0)')->execute([$email, ip_client()]);
+        journaliser('connexion_echec', $email . ' (profil ' . $role . ')', $u ? (int)$u['id'] : null);
+        return $erreur;
+    }
+    if ($u['statut'] === 'suspendu') {
+        journaliser('connexion_suspendu', $email, (int)$u['id']);
+        return 'Ce compte est suspendu. Contacte l\'administration.';
+    }
+    if (param_bool('mode_maintenance') && $role !== 'admin') {
+        return param('message_maintenance');
+    }
+    // Succès
+    $pdo->prepare('DELETE FROM tentatives_connexion WHERE identifiant = ?')->execute([$email]);
+    if (random_int(1, 50) === 1) $pdo->exec('DELETE FROM tentatives_connexion WHERE cree_le < (NOW() - INTERVAL 2 DAY)');
+    if (password_needs_rehash($u['mot_de_passe'], PASSWORD_DEFAULT)) {
+        $pdo->prepare('UPDATE users SET mot_de_passe = ? WHERE id = ?')->execute([password_hash($mot_de_passe, PASSWORD_DEFAULT), $u['id']]);
+    }
+    $pdo->prepare('UPDATE users SET derniere_connexion = NOW() WHERE id = ?')->execute([$u['id']]);
+    ouvrir_session($u);
+    journaliser('connexion', 'Connexion réussie (' . $role . ')', (int)$u['id']);
+    return true;
+}

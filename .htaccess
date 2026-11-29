@@ -1,0 +1,16 @@
+# Sécurité de base (Apache / XAMPP)
+Options -Indexes
+<FilesMatch "\.(sql|md|asi|log|ini|bak|inc)$">
+  Require all denied
+</FilesMatch>
+# Dossiers internes jamais accessibles depuis le navigateur
+RedirectMatch 404 ^/.*/(includes|storage)(/|$)
+
+# Si le site est à la racine du domaine (production), remplace /iuwau/ par /
+ErrorDocument 403 /iuwau/erreur.php?c=403
+ErrorDocument 404 /iuwau/erreur.php?c=404
+ErrorDocument 500 /iuwau/erreur.php?c=500
+# Production : décommenter pour forcer HTTPS
+# RewriteEngine On
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
