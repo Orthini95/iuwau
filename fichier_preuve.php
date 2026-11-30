@@ -4,6 +4,7 @@
  * Accès : administration, secrétariat, ou l'étudiant propriétaire de la déclaration.   Usage : fichier_preuve.php?id=<id déclaration>
  */
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/uploads.php';
 $u = require_role('admin', 'secretaire', 'etudiant');
 $id = (int)get_str('id');
 $st = db()->prepare('SELECT d.preuve, e.user_id FROM declarations_paiement d JOIN etudiants e ON e.id = d.etudiant_id WHERE d.id = ?');
@@ -14,13 +15,13 @@ if ($u['role'] === 'etudiant' && (int)$d['user_id'] !== (int)$u['id']) {
     journaliser('acces_refuse', 'preuve de paiement #' . $id, (int)$u['id']);
     http_response_code(403); exit('Accès refusé.');
 }
-$chemin = __DIR__ . '/storage/preuves/' . $d['preuve'];
-if (!is_file($chemin)) { http_response_code(404); exit('Fichier introuvable.'); }
+$octets = fichier_lire('storage/preuves/' . $d['preuve']);
+if ($octets === null) { http_response_code(404); exit('Fichier introuvable.'); }
 if ($u['role'] !== 'etudiant') journaliser('preuve_consultee', '#' . $id);
 $pdf = str_ends_with($d['preuve'], '.pdf');
 header('Content-Type: ' . ($pdf ? 'application/pdf' : 'image/jpeg'));
 header('Content-Disposition: inline; filename="preuve-' . $id . ($pdf ? '.pdf' : '.jpg') . '"');
-header('Content-Length: ' . filesize($chemin));
+header('Content-Length: ' . strlen($octets));
 header('Cache-Control: private, no-store');
 header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
-readfile($chemin);
+echo $octets;

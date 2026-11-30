@@ -23,10 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         journaliser('paiement_declare', fcfa($montant));
         flash('ok', 'Déclaration envoyée. Le secrétariat va la vérifier et tu seras notifié(e). Tu n\'as rien d\'autre à faire.');
     } catch (RuntimeException $ex) {
-        if ($preuve) @unlink(RACINE_APP . '/storage/preuves/' . $preuve);
+        if ($preuve) supprimer_fichier('storage/preuves/' . $preuve);
         flash('err', $ex->getMessage());
     } catch (PDOException $ex) {
-        if ($preuve) @unlink(RACINE_APP . '/storage/preuves/' . $preuve);
+        if ($preuve) supprimer_fichier('storage/preuves/' . $preuve);
         flash('err', message_erreur_bdd($ex));
     }
     redirect('etudiant/scolarite.php');

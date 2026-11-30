@@ -219,23 +219,9 @@ const TYPES_MOYEN = ['banque' => 'Compte bancaire', 'mobile_money' => 'Mobile Mo
  */
 function enregistrer_preuve(string $champ): string
 {
-    $f = upload_verifier($champ, 4 * 1048576);
-    $mime = upload_mime($f['tmp_name']);
     $nom = upload_nom();
-    $dossier = upload_dossier('storage/preuves');
-    if ($mime === 'application/pdf') {
-        if ((string)file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') throw new RuntimeException('PDF invalide.');
-        if (!move_uploaded_file($f['tmp_name'], "$dossier/$nom.pdf")) throw new RuntimeException('Impossible d\'enregistrer la preuve.');
-        return "$nom.pdf";
-    }
-    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Preuve : envoie une image (JPG, PNG) ou un PDF.');
-    if (!extension_loaded('gd')) {
-        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie la preuve en JPG ou en PDF.');
-        if (!move_uploaded_file($f['tmp_name'], "$dossier/$nom.jpg")) throw new RuntimeException('Impossible d\'enregistrer la preuve.');
-        return "$nom.jpg";
-    }
-    upload_ecrire(upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), 1600), "$dossier/$nom.jpg", false);
-    return "$nom.jpg";
+    $ext = enregistrer_document($champ, 'storage/preuves', $nom, 'Preuve : envoie une image (JPG, PNG) ou un PDF.');
+    return "$nom.$ext";
 }
 
 /** Prévient toute l'équipe financière (administrateurs actifs et secrétaires actives). */

@@ -14,7 +14,67 @@
 const RACINE_APP = __DIR__ . '/..';
 const IMAGES_AUTORISEES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
-/** Un fichier a-t-il été choisi dans ce champ ? */
+/**
+ * Où range-t-on les fichiers ?
+ *  - sur un hébergement classique (XAMPP, cPanel…) : dans les dossiers uploads/ et storage/ ;
+ *  - sur Vercel (disque en lecture seule) : DANS LA BASE DE DONNÉES (table « fichiers »).
+ * Automatique, ou forcé avec IUWAU_FICHIERS_DB=1 (base) / 0 (disque).
+ */
+function fichiers_en_base(): bool
+{
+    static $v = null;
+    if ($v !== null) return $v;
+    $env = getenv('IUWAU_FICHIERS_DB');
+    if ($env !== false && $env !== '') return $v = in_array(strtolower($env), ['1', 'true', 'on', 'oui'], true);
+    foreach (['uploads', 'storage'] as $d) {
+        $abs = RACINE_APP . '/' . $d;
+        if ((!is_dir($abs) && !@mkdir($abs, 0755, true)) || !is_writable($abs)) return $v = true;
+    }
+    return $v = false;
+}
+
+/** Garde-fou : un chemin virtuel doit avoir exactement la forme générée par nous. */
+function fichier_chemin_valide(string $rel): bool
+{
+    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves))/[a-f0-9]{32}(_t)?\.(jpg|png|pdf)$#', $rel);
+}
+
+/** Enregistre des octets (disque ou base). $rel = chemin virtuel, ex. uploads/photos/ab12….jpg */
+function fichier_ecrire(string $rel, string $octets, string $mime): void
+{
+    if (!fichier_chemin_valide($rel)) throw new RuntimeException('Nom de fichier invalide.');
+    if (fichiers_en_base()) {
+        try {
+            db()->prepare('REPLACE INTO fichiers (chemin, mime, donnees, cree) VALUES (?, ?, UNHEX(?), ?)')
+                ->execute([$rel, $mime, bin2hex($octets), time()]);
+        } catch (PDOException $e) {
+            throw new RuntimeException('Impossible d\'enregistrer le fichier (la table « fichiers » existe-t-elle ? voir base_de_donnees/03_fichiers.sql).');
+        }
+        return;
+    }
+    $abs = upload_dossier(dirname($rel)) . '/' . basename($rel);
+    if (file_put_contents($abs, $octets) === false) throw new RuntimeException('Impossible d\'enregistrer le fichier.');
+    @chmod($abs, 0644);
+}
+
+/** Relit les octets d'un fichier (ou null s'il n'existe pas). */
+function fichier_lire(string $rel): ?string
+{
+    if (!fichier_chemin_valide($rel)) return null;
+    if (fichiers_en_base()) {
+        $st = db()->prepare('SELECT donnees FROM fichiers WHERE chemin = ?');
+        $st->execute([$rel]);
+        $d = $st->fetchColumn();
+        return is_string($d) ? $d : null;
+    }
+    $abs = RACINE_APP . '/' . $rel;
+    return is_file($abs) ? (string)file_get_contents($abs) : null;
+}
+
+/** Compatibilité : l'envoi de fichiers marche toujours (disque ou base). */
+function uploads_disponibles(): bool { return true; }
+
+/** Un fichier a-t-il été choisi dans ce champ ?  */
 function upload_present(string $champ): bool
 {
     return isset($_FILES[$champ]) && is_array($_FILES[$champ]) && ($_FILES[$champ]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
@@ -79,12 +139,15 @@ function upload_reduire(GdImage $img, int $max): GdImage
     return imagescale($img, max(1, (int)round($w * $r)), max(1, (int)round($h * $r)), IMG_BICUBIC) ?: $img;
 }
 
-function upload_ecrire(GdImage $img, string $chemin_abs, bool $png): void
+/** Encode une image GD en octets (JPEG, ou PNG pour garder la transparence). */
+function upload_octets(GdImage $img, bool $png): string
 {
-    if ($png) { imagesavealpha($img, true); $ok = imagepng($img, $chemin_abs, 6); }
-    else      { $ok = imagejpeg($img, $chemin_abs, 84); }
-    if (!$ok) throw new RuntimeException('Impossible d\'enregistrer l\'image.');
-    @chmod($chemin_abs, 0644);
+    ob_start();
+    if ($png) { imagesavealpha($img, true); $ok = imagepng($img, null, 6); }
+    else      { $ok = imagejpeg($img, null, 84); }
+    $o = (string)ob_get_clean();
+    if (!$ok || $o === '') throw new RuntimeException('Impossible d\'enregistrer l\'image.');
+    return $o;
 }
 
 function upload_dossier(string $relatif): string
@@ -96,26 +159,24 @@ function upload_dossier(string $relatif): string
 
 /**
  * Photo d'identité / de profil : recadrée en carré, 480 px, JPEG.
- * Retourne le chemin relatif (ex. uploads/photos/ab12….jpg).
+ * Retourne le chemin virtuel (ex. uploads/photos/ab12….jpg).
  */
 function enregistrer_photo(string $champ, string $sous_dossier = 'photos', int $cote = 480): string
 {
     $f = upload_verifier($champ, 4 * 1048576);
     $mime = upload_mime($f['tmp_name']);
     if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Format non accepté : envoie une photo JPG ou PNG.');
-    $nom = upload_nom();
-    $rel = "uploads/$sous_dossier/$nom.jpg";
-    $abs = upload_dossier("uploads/$sous_dossier") . "/$nom.jpg";
-    if (!extension_loaded('gd')) {   // sans GD : on garde le fichier déjà contrôlé (jpg/png uniquement)
-        if ($mime !== 'image/jpeg') throw new RuntimeException('Active l\'extension GD de PHP (php.ini) pour envoyer ce format.');
-        if (!move_uploaded_file($f['tmp_name'], $abs)) throw new RuntimeException('Impossible d\'enregistrer la photo.');
+    $rel = "uploads/$sous_dossier/" . upload_nom() . '.jpg';
+    if (!extension_loaded('gd')) {   // sans GD : on garde le fichier déjà contrôlé (jpg uniquement)
+        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie la photo en JPG (le format PNG demande l\'extension GD de PHP).');
+        fichier_ecrire($rel, (string)file_get_contents($f['tmp_name']), 'image/jpeg');
         return $rel;
     }
     $img = upload_ouvrir_image($f['tmp_name'], $mime);
     $w = imagesx($img); $h = imagesy($img); $c = min($w, $h);
     $carre = imagecrop($img, ['x' => (int)(($w - $c) / 2), 'y' => (int)(($h - $c) / 2), 'width' => $c, 'height' => $c]) ?: $img;
     $carre = upload_reduire($carre, $cote);
-    upload_ecrire($carre, $abs, false);
+    fichier_ecrire($rel, upload_octets($carre, false), 'image/jpeg');
     return $rel;
 }
 
@@ -133,49 +194,60 @@ function enregistrer_image(string $champ, string $sous_dossier, int $max_px = 16
     $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), $max_px);
     $nom = upload_nom();
     $ext = $png ? 'png' : 'jpg';
-    $dossier = upload_dossier("uploads/$sous_dossier");
-    upload_ecrire($img, "$dossier/$nom.$ext", $png);
+    $type = $png ? 'image/png' : 'image/jpeg';
+    $rel = "uploads/$sous_dossier/$nom.$ext";
+    fichier_ecrire($rel, upload_octets($img, $png), $type);
     $mini = '';
     if ($miniature) {
         $m = imagescale($img, 520, -1, IMG_BICUBIC) ?: $img;
-        upload_ecrire($m, "$dossier/{$nom}_t.$ext", $png);
         $mini = "uploads/$sous_dossier/{$nom}_t.$ext";
+        fichier_ecrire($mini, upload_octets($m, $png), $type);
     }
-    return ["uploads/$sous_dossier/$nom.$ext", $mini];
+    return [$rel, $mini];
+}
+
+/**
+ * Stocke une pièce (justificative ou preuve de paiement) : PDF, JPG ou PNG (ré-encodé en JPG).
+ * Retourne l'extension utilisée (pdf ou jpg) ; le fichier est rangé sous $rel_sans_ext.<ext>.
+ */
+function enregistrer_document(string $champ, string $dossier_virtuel, string $nom, string $msg_format): string
+{
+    $f = upload_verifier($champ, 4 * 1048576);
+    $mime = upload_mime($f['tmp_name']);
+    if ($mime === 'application/pdf') {
+        if ((string)file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') throw new RuntimeException('PDF invalide.');
+        fichier_ecrire("$dossier_virtuel/$nom.pdf", (string)file_get_contents($f['tmp_name']), 'application/pdf');
+        return 'pdf';
+    }
+    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException($msg_format);
+    if (!extension_loaded('gd')) {
+        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie le document en PDF ou en JPG.');
+        fichier_ecrire("$dossier_virtuel/$nom.jpg", (string)file_get_contents($f['tmp_name']), 'image/jpeg');
+        return 'jpg';
+    }
+    $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), 1800);
+    fichier_ecrire("$dossier_virtuel/$nom.jpg", upload_octets($img, false), 'image/jpeg');
+    return 'jpg';
 }
 
 /**
  * Pièce justificative (CNI, acte de naissance, relevé du bac, diplôme) : JPG, PNG ou PDF.
- * Rangée dans storage/pieces/, JAMAIS accessible directement : on la lit via fichier.php (admin ou propriétaire).
+ * JAMAIS accessible directement : on la lit via fichier.php (admin ou propriétaire).
  */
 function enregistrer_piece(string $champ): string
 {
-    $f = upload_verifier($champ, 4 * 1048576);
-    $mime = upload_mime($f['tmp_name']);
     $nom = upload_nom();
-    $dossier = upload_dossier('storage/pieces');
-    if ($mime === 'application/pdf') {
-        $debut = (string)file_get_contents($f['tmp_name'], false, null, 0, 5);
-        if ($debut !== '%PDF-') throw new RuntimeException('PDF invalide.');
-        if (!move_uploaded_file($f['tmp_name'], "$dossier/$nom.pdf")) throw new RuntimeException('Impossible d\'enregistrer la pièce.');
-        @chmod("$dossier/$nom.pdf", 0644);
-        return "storage/pieces/$nom.pdf";
-    }
-    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Pièce justificative : envoie un PDF, un JPG ou un PNG.');
-    if (!extension_loaded('gd')) {
-        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie la pièce en PDF ou en JPG.');
-        if (!move_uploaded_file($f['tmp_name'], "$dossier/$nom.jpg")) throw new RuntimeException('Impossible d\'enregistrer la pièce.');
-        return "storage/pieces/$nom.jpg";
-    }
-    $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), 1800);
-    upload_ecrire($img, "$dossier/$nom.jpg", false);
-    return "storage/pieces/$nom.jpg";
+    $ext = enregistrer_document($champ, 'storage/pieces', $nom, 'Pièce justificative : envoie un PDF, un JPG ou un PNG.');
+    return "storage/pieces/$nom.$ext";
 }
 
-/** Supprime un fichier d'envoi (uniquement dans uploads/ ou storage/, avec un nom généré par nous). */
+/** Supprime un fichier d'envoi (disque ou base), uniquement avec un nom généré par nous. */
 function supprimer_fichier(?string $chemin): void
 {
-    if ($chemin && preg_match('#^(uploads/[a-z]+|storage/pieces)/[a-f0-9]{32}(_t)?\.(jpg|png|pdf)$#', $chemin)) {
-        @unlink(RACINE_APP . '/' . $chemin);
+    if (!$chemin || !fichier_chemin_valide($chemin)) return;
+    if (fichiers_en_base()) {
+        try { db()->prepare('DELETE FROM fichiers WHERE chemin = ?')->execute([$chemin]); } catch (PDOException $e) {}
+        return;
     }
+    @unlink(RACINE_APP . '/' . $chemin);
 }

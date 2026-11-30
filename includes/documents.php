@@ -35,9 +35,9 @@ class UniPDF extends FPDF
     /** Prépare une image (logo, signature, cachet) pour FPDF : aplatie sur fond blanc en JPEG (FPDF ne gère pas la transparence). */
     public function image_prete(?string $rel): ?string
     {
-        $src = upload_url($rel) !== '' ? RACINE_APP . '/' . $rel : null;
-        if (!$src || !is_file($src) || !extension_loaded('gd')) return null;
-        $im = @imagecreatefromstring((string)file_get_contents($src));
+        $octets = upload_url($rel) !== '' ? fichier_lire((string)$rel) : null;
+        if (!$octets || !extension_loaded('gd')) return null;
+        $im = @imagecreatefromstring($octets);
         if (!$im) return null;
         $w = imagesx($im); $h = imagesy($im);
         $fond = imagecreatetruecolor($w, $h);

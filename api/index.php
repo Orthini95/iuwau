@@ -33,6 +33,22 @@ if (preg_match('#(^|/)(\.|includes/|storage/|api/)#', $chemin)
     refuser(404);
 }
 
+// Images envoyées par les utilisateurs : sur Vercel elles sont rangées dans la base de données
+if (preg_match('#^/(uploads/[a-z]+/[a-f0-9]{32}(?:_t)?\.(jpg|png))$#', $chemin, $m)) {
+    require_once $racine . '/includes/db.php';
+    require_once $racine . '/includes/uploads.php';
+    if (fichiers_en_base()) {
+        try { $octets = fichier_lire($m[1]); } catch (Throwable $e) { $octets = null; }
+        if ($octets === null) refuser(404);
+        header('Content-Type: ' . ($m[2] === 'png' ? 'image/png' : 'image/jpeg'));
+        header('Cache-Control: public, max-age=31536000, immutable');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Length: ' . strlen($octets));
+        echo $octets;
+        return;
+    }
+}
+
 $reel = realpath($racine . $chemin);
 if ($reel === false || strpos($reel, $racine . DIRECTORY_SEPARATOR) !== 0 || !is_file($reel)) refuser(404);
 

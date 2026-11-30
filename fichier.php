@@ -4,6 +4,7 @@
  * Accès : l'administration, ou le propriétaire de la pièce.   Usage : fichier.php?id=<id du compte>
  */
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/uploads.php';
 $u = require_login(true);
 $id = (int)get_str('id');
 if ($u['role'] !== 'admin' && $u['id'] !== $id) {
@@ -14,14 +15,14 @@ $pdo = db();
 $st = $pdo->prepare('SELECT COALESCE(e.piece, t.piece) FROM users u LEFT JOIN etudiants e ON e.user_id = u.id LEFT JOIN enseignants t ON t.user_id = u.id WHERE u.id = ?');
 $st->execute([$id]);
 $chemin = (string)$st->fetchColumn();
-if (!preg_match('#^storage/pieces/[a-f0-9]{32}\.(jpg|pdf)$#', $chemin) || !is_file(__DIR__ . '/' . $chemin)) {
+if (!preg_match('#^storage/pieces/[a-f0-9]{32}\.(jpg|pdf)$#', $chemin) || ($octets = fichier_lire($chemin)) === null) {
     http_response_code(404); exit('Aucune pièce.');
 }
 if ($u['role'] === 'admin') journaliser('piece_consultee', 'compte ' . $id);
 $pdf = str_ends_with($chemin, '.pdf');
 header('Content-Type: ' . ($pdf ? 'application/pdf' : 'image/jpeg'));
 header('Content-Disposition: inline; filename="piece-' . $id . ($pdf ? '.pdf' : '.jpg') . '"');
-header('Content-Length: ' . filesize(__DIR__ . '/' . $chemin));
+header('Content-Length: ' . strlen($octets));
 header('Cache-Control: private, no-store');
 header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
-readfile(__DIR__ . '/' . $chemin);
+echo $octets;

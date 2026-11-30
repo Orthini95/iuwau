@@ -16,5 +16,3 @@ define('DB_PASS', 'UN_MOT_DE_PASSE_LONG_ET_UNIQUE');
 // define('DB_USER', 'XXXXXXXX.root');
 // define('DB_PASS', 'MOT_DE_PASSE_TIDB');
 // define('DB_SSL', true);
-// Si le site est sur Vercel (pas de disque durable) : sessions stockées dans la base
-// define('SESSIONS_DB', true);
