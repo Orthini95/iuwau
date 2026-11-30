@@ -22,7 +22,11 @@ defined('DB_PORT') || define('DB_PORT', getenv('IUWAU_DB_PORT') ?: '3306');
 // Connexion chiffrée (TiDB Cloud, etc.) : mettre DB_SSL à true ; DB_SSL_CA = chemin du certificat (vide = certificats du système)
 defined('DB_SSL') || define('DB_SSL', (bool)getenv('IUWAU_DB_SSL'));
 defined('DB_SSL_CA') || define('DB_SSL_CA', getenv('IUWAU_DB_SSL_CA') ?: '');
-defined('SESSIONS_DB') || define('SESSIONS_DB', (bool)getenv('IUWAU_SESSIONS_DB'));
+// Sessions en base : forcées par IUWAU_SESSIONS_DB (1/0), sinon automatiques sur Vercel / disque en lecture seule
+$sess_env = getenv('IUWAU_SESSIONS_DB');
+defined('SESSIONS_DB') || define('SESSIONS_DB', ($sess_env !== false && $sess_env !== '')
+    ? in_array(strtolower($sess_env), ['1', 'true', 'on', 'oui'], true)
+    : (getenv('VERCEL') || getenv('IUWAU_VERCEL') || !is_writable(__DIR__)));
 defined('DB_NAME') || define('DB_NAME', getenv('IUWAU_DB_NAME') ?: 'iuwau');
 defined('DB_USER') || define('DB_USER', getenv('IUWAU_DB_USER') ?: 'root');   // XAMPP : root
 defined('DB_PASS') || define('DB_PASS', getenv('IUWAU_DB_PASS') ?: '');       // XAMPP : mot de passe vide

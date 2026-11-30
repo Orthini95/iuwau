@@ -59,16 +59,20 @@ function nb_validations(): array
 {
     static $n = null;
     if ($n === null) {
-        $pdo = db();
-        $c = fn(string $sql) => (int)$pdo->query($sql)->fetchColumn();
+        $l = db()->query("SELECT
+            (SELECT COUNT(*) FROM users WHERE statut = 'attente' AND role = 'etudiant') AS etudiants,
+            (SELECT COUNT(*) FROM users WHERE statut = 'attente' AND role = 'enseignant') AS enseignants,
+            (SELECT COUNT(*) FROM galerie WHERE statut = 'attente') AS galerie,
+            (SELECT COUNT(*) FROM ecrits WHERE statut = 'attente') AS ecrits,
+            (SELECT COUNT(*) FROM declarations_paiement WHERE statut = 'attente') AS paiements")->fetch();
         $n = [
-            'etudiants'     => $c("SELECT COUNT(*) FROM users WHERE statut = 'attente' AND role = 'etudiant'"),
-            'enseignants'   => $c("SELECT COUNT(*) FROM users WHERE statut = 'attente' AND role = 'enseignant'"),
-            'galerie'       => $c("SELECT COUNT(*) FROM galerie WHERE statut = 'attente'"),
-            'ecrits'        => $c("SELECT COUNT(*) FROM ecrits WHERE statut = 'attente'"),
+            'etudiants'   => (int)$l['etudiants'],
+            'enseignants' => (int)$l['enseignants'],
+            'galerie'     => (int)$l['galerie'],
+            'ecrits'      => (int)$l['ecrits'],
         ];
         $n['total'] = array_sum($n);
-        $n['paiements'] = $c("SELECT COUNT(*) FROM declarations_paiement WHERE statut = 'attente'");
+        $n['paiements'] = (int)$l['paiements'];
     }
     return $n;
 }

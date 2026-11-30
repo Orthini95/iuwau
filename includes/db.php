@@ -13,7 +13,7 @@ function db(): PDO
         $options = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,  // erreurs = exceptions
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,        // lignes = tableaux associatifs
-                PDO::ATTR_EMULATE_PREPARES   => false,                   // vraies requêtes préparées
+                PDO::ATTR_EMULATE_PREPARES   => true,                    // 1 seul aller-retour par requête (utile avec une base distante) ; sûr car charset utf8mb4 dans le DSN
         ];
         if (DB_SSL) {   // base distante : connexion chiffrée obligatoire
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
