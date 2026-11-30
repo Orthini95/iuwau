@@ -1,0 +1,9 @@
+# Dossier de fichiers envoyés : aucun script ne doit jamais s'exécuter ici
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php|phtml|phar|php[0-9]|pht|cgi|pl|py|sh)$">
+  Require all denied
+</FilesMatch>
+RemoveHandler .php .phtml .phar
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>
