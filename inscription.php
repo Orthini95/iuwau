@@ -25,11 +25,24 @@ $filieres = $pdo->query('SELECT id, code, nom FROM filieres ORDER BY code')->fet
 $erreurs = [];
 $v = $_POST;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ouvert) {
+// Fichiers trop lourds pour le serveur : PHP vide alors tout le formulaire. On l'explique au lieu d'afficher « session expirée ».
+$trop_gros = $_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
+if ($trop_gros) $erreurs[] = 'Les fichiers envoyés sont trop lourds (maximum 4 Mo en tout). Choisis une photo ou une pièce plus légère, puis recommence.';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ouvert && !$trop_gros) {
     csrf_verifier();
     if (post('site_web') !== '') redirect('index.php');           // champ piège (honeypot) : seuls les robots le remplissent
-    $fichiers = [];
     try {
+        // Les fichiers sont gardés côté serveur (dans la session) : si un champ est erroné, l'utilisateur n'a rien à renvoyer.
+        foreach (['photo' => 'enregistrer_photo', 'piece' => 'enregistrer_piece'] as $champ => $enregistrer) {
+            if (!upload_present($champ)) continue;
+            $_SESSION['insc_nb'] = ($_SESSION['insc_nb'] ?? 0) + 1;
+            if ($_SESSION['insc_nb'] > 12) throw new RuntimeException('Trop d\'envois de fichiers. Réessaie plus tard.');
+            $nouveau = $enregistrer($champ);
+            $ancien = $_SESSION['insc_fichiers'][$champ] ?? null;
+            $_SESSION['insc_fichiers'][$champ] = $nouveau;
+            if ($ancien) supprimer_fichier($ancien);
+        }
         captcha_verifier();
         $st = $pdo->prepare("SELECT COUNT(*) FROM journal WHERE action = 'inscription_demande' AND ip = ? AND cree_le > (NOW() - INTERVAL 1 HOUR)");
         $st->execute([ip_client()]);
@@ -61,11 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ouvert) {
             if ($code !== '' && !hash_equals($code, post('code_invitation'))) throw new RuntimeException('Code d\'invitation incorrect.');
             if (post('specialite') === '') throw new RuntimeException('Indique ta spécialité.');
         }
-        $photo = null; $piece = null;
-        if (upload_present('photo')) { $photo = $fichiers[] = enregistrer_photo('photo'); }
-        elseif (param_bool('photo_obligatoire')) throw new RuntimeException('La photo d\'identité est obligatoire.');
-        if (upload_present('piece')) { $piece = $fichiers[] = enregistrer_piece('piece'); }
-        elseif ($type === 'enseignant' || param_bool('piece_obligatoire')) throw new RuntimeException('La pièce justificative est obligatoire.');
+        $photo = $_SESSION['insc_fichiers']['photo'] ?? null;
+        if (!$photo && param_bool('photo_obligatoire')) throw new RuntimeException('La photo d\'identité est obligatoire.');
+        $piece = $_SESSION['insc_fichiers']['piece'] ?? null;
+        if (!$piece && ($type === 'enseignant' || param_bool('piece_obligatoire'))) throw new RuntimeException('La pièce justificative est obligatoire.');
 
         $pdo->beginTransaction();
         $pdo->prepare("INSERT INTO users (nom, prenom, email, mot_de_passe, role, statut, photo) VALUES (?,?,?,?,?, 'attente', ?)")
@@ -82,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ouvert) {
                 ->execute([$uid, mb_substr(post('specialite'), 0, 120), mb_substr(post('grade'), 0, 60), $tel, mb_substr(post('diplome'), 0, 150), $piece]);
         }
         $pdo->commit();
+        unset($_SESSION['insc_fichiers'], $_SESSION['insc_nb']);   // les fichiers appartiennent maintenant au compte
         journaliser('inscription_demande', "$type : $prenom $nom", $uid);
         notifier_admins('Nouvelle demande d\'inscription', "$prenom $nom (" . ($type === 'etudiant' ? 'étudiant(e)' : 'professeur') . ') attend votre validation.', 'admin/validations.php');
         ouvrir_session(['id' => $uid, 'nom' => $nom, 'prenom' => $prenom, 'email' => $email, 'role' => $type, 'statut' => 'attente', 'photo' => $photo]);
@@ -89,15 +102,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ouvert) {
         redirect('en_attente.php');
     } catch (RuntimeException $ex) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        foreach ($fichiers as $f) supprimer_fichier($f);
         $erreurs[] = $ex->getMessage();
     } catch (PDOException $ex) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        foreach ($fichiers as $f) supprimer_fichier($f);
         $erreurs[] = message_erreur_bdd($ex);
     }
 }
 
+header('Cache-Control: no-store');   // le formulaire peut contenir les mots de passe saisis : jamais mis en cache
+$gardes = $_SESSION['insc_fichiers'] ?? [];
 $espace = 'auth';
 $titre_page = 'Inscription';
 $main_class = 'wide';
@@ -140,17 +153,21 @@ $val = fn(string $k) => e($v[$k] ?? '');
         <div><label for="sp">Spécialité</label><input id="sp" name="specialite" required maxlength="120" value="<?= $val('specialite') ?>"></div>
         <div><label for="gr">Grade</label><input id="gr" name="grade" maxlength="60" placeholder="Licence, Master, Doctorat…" value="<?= $val('grade') ?>"></div>
         <div class="full"><label for="dp">Diplôme le plus élevé</label><input id="dp" name="diplome" maxlength="150" value="<?= $val('diplome') ?>"></div>
-        <?php if (param('code_professeur') !== ''): ?><div class="full"><label for="ci">Code d'invitation (donné par l'administration)</label><input id="ci" name="code_invitation" autocomplete="off" required></div><?php endif; ?>
+        <?php if (param('code_professeur') !== ''): ?><div class="full"><label for="ci">Code d'invitation (donné par l'administration)</label><input id="ci" name="code_invitation" autocomplete="off" required value="<?= $val('code_invitation') ?>"></div><?php endif; ?>
       <?php endif; ?>
-      <div class="full"><label for="photo">Photo d'identité (JPG ou PNG)<?= param_bool('photo_obligatoire') ? '' : ' — facultative' ?></label>
-        <input id="photo" type="file" name="photo" accept="image/jpeg,image/png" <?= param_bool('photo_obligatoire') ? 'required' : '' ?>></div>
-      <div class="full"><label for="piece"><?= $type === 'etudiant' ? 'Pièce justificative (CNI, acte de naissance, relevé du bac…)' : 'Pièce justificative (diplôme ou pièce d\'identité)' ?> — PDF, JPG ou PNG</label>
-        <input id="piece" type="file" name="piece" accept="application/pdf,image/jpeg,image/png" <?= ($type === 'enseignant' || param_bool('piece_obligatoire')) ? 'required' : '' ?>>
-        <small class="aide">Cette pièce n'est visible que par l'administration. Elle sert à vérifier ton identité.</small></div>
-      <div><label for="mdp">Mot de passe</label><input id="mdp" type="password" name="mot_de_passe" required autocomplete="new-password" minlength="<?= max(6, (int)param('mdp_longueur_min')) ?>"></div>
-      <div><label for="mdp2">Confirmer le mot de passe</label><input id="mdp2" type="password" name="mot_de_passe2" required autocomplete="new-password"></div>
+      <?php $apercu = fn(?string $c) => ($c && upload_url($c)) ? '<img src="' . e(upload_url($c)) . '" alt="" width="56" height="56" style="border-radius:12px;object-fit:cover;vertical-align:middle;margin-right:10px">' : ''; ?>
+      <div class="full"><label for="photo">Photo d'identité (tous formats d'image)<?= param_bool('photo_obligatoire') ? '' : ' — facultative' ?></label>
+        <?php if (!empty($gardes['photo'])): ?><p class="fichier-garde"><?= $apercu($gardes['photo']) ?><b>✓ Photo déjà reçue.</b> Garde-la, ou choisis-en une autre ci-dessous.</p><?php endif; ?>
+        <input id="photo" type="file" name="photo" accept="image/*" <?= (param_bool('photo_obligatoire') && empty($gardes['photo'])) ? 'required' : '' ?>>
+        <small class="aide">Maximum 4 Mo. Les photos HEIC d'iPhone doivent être converties en JPG.</small></div>
+      <div class="full"><label for="piece"><?= $type === 'etudiant' ? 'Pièce justificative (CNI, acte de naissance, relevé du bac…)' : 'Pièce justificative (diplôme ou pièce d\'identité)' ?> — PDF ou image</label>
+        <?php if (!empty($gardes['piece'])): ?><p class="fichier-garde"><b>✓ Pièce déjà reçue.</b> Garde-la, ou choisis-en une autre ci-dessous.</p><?php endif; ?>
+        <input id="piece" type="file" name="piece" accept="application/pdf,image/*" <?= (($type === 'enseignant' || param_bool('piece_obligatoire')) && empty($gardes['piece'])) ? 'required' : '' ?>>
+        <small class="aide">Cette pièce n'est visible que par l'administration. Elle sert à vérifier ton identité. Maximum 4 Mo.</small></div>
+      <div><label for="mdp">Mot de passe</label><span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-1" aria-label="Afficher le mot de passe"><input id="mdp" type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" name="mot_de_passe" value="<?= $val('mot_de_passe') ?>" required autocomplete="new-password" minlength="<?= max(6, (int)param('mdp_longueur_min')) ?>"><?= mdp_oeil('voir-1') ?></span></div>
+      <div><label for="mdp2">Confirmer le mot de passe</label><span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-2" aria-label="Afficher le mot de passe"><input id="mdp2" type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" name="mot_de_passe2" value="<?= $val('mot_de_passe2') ?>" required autocomplete="new-password"><?= mdp_oeil('voir-2') ?></span></div>
       <?= captcha_champ() ?>
-      <div class="full"><label class="check"><input type="checkbox" name="certifie" value="1" required> Je certifie que ces informations sont exactes. Je sais qu'une fausse déclaration entraîne le refus ou la suppression du compte.</label></div>
+      <div class="full"><label class="check"><input type="checkbox" name="certifie" value="1" required <?= !empty($v['certifie']) ? 'checked' : '' ?>> Je certifie que ces informations sont exactes. Je sais qu'une fausse déclaration entraîne le refus ou la suppression du compte.</label></div>
     </div>
     <button class="btn btn-block btn-lg" type="submit"><?= icon('user-plus') ?> Envoyer ma demande</button>
   </form>

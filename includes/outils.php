@@ -46,6 +46,7 @@ function notifier_admins(string $titre, string $message, string $lien = '', stri
 function nb_notifications(int $user_id): int
 {
     static $cache = [];
+    if (!isset($cache[$user_id]) && isset($GLOBALS['_pre']['notifs'][$user_id])) $cache[$user_id] = $GLOBALS['_pre']['notifs'][$user_id];
     if (!isset($cache[$user_id])) {
         $st = db()->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND lu = 0');
         $st->execute([$user_id]);
@@ -64,7 +65,11 @@ function nb_validations(): array
             (SELECT COUNT(*) FROM users WHERE statut = 'attente' AND role = 'enseignant') AS enseignants,
             (SELECT COUNT(*) FROM galerie WHERE statut = 'attente') AS galerie,
             (SELECT COUNT(*) FROM ecrits WHERE statut = 'attente') AS ecrits,
-            (SELECT COUNT(*) FROM declarations_paiement WHERE statut = 'attente') AS paiements")->fetch();
+            (SELECT COUNT(*) FROM declarations_paiement WHERE statut = 'attente') AS paiements,
+            (SELECT COUNT(*) FROM messages_contact WHERE lu = 0) AS messages,
+            (SELECT COUNT(*) FROM rapports_delegue r JOIN delegues d ON d.id = r.delegue_id WHERE r.statut = 'nouveau') AS rapports")->fetch();
+        $GLOBALS['_pre']['messages'] = (int)$l['messages'];
+        $GLOBALS['_pre']['rapports_admin'] = (int)$l['rapports'];
         $n = [
             'etudiants'   => (int)$l['etudiants'],
             'enseignants' => (int)$l['enseignants'],
@@ -118,6 +123,7 @@ function est_delegue(?array $u): bool
 /** Nombre de rapports de délégués non traités (pour l'administration ou un responsable : ses filières). */
 function nb_rapports_nouveaux(array $u): int
 {
+    if ($u['role'] === 'admin' && isset($GLOBALS['_pre']['rapports_admin'])) return (int)$GLOBALS['_pre']['rapports_admin'];
     $sql = "SELECT COUNT(*) FROM rapports_delegue r JOIN delegues d ON d.id = r.delegue_id WHERE r.statut = 'nouveau'";
     if ($u['role'] === 'enseignant') {
         $ids = array_map('intval', array_column(filieres_du_responsable((int)$u['id']), 'id'));
@@ -131,7 +137,7 @@ function nb_rapports_nouveaux(array $u): int
 /** URL publique d'une image stockée dans uploads/ (ou chaîne vide). */
 function upload_url(?string $chemin): string
 {
-    return ($chemin && preg_match('#^uploads/[a-z]+/[a-f0-9]{32}(_t)?\.(jpg|png)$#', $chemin)) ? url($chemin) : '';
+    return ($chemin && preg_match('#^uploads/[a-z]+/[a-f0-9]{32}(_t)?\.(jpg|png|webp|gif)$#', $chemin)) ? url($chemin) : '';
 }
 
 /** Pastille ronde : photo si elle existe, sinon initiales. $u : tableau avec prenom, nom, photo. */

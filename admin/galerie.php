@@ -51,7 +51,7 @@ require __DIR__ . '/../includes/header.php';
       <div><label for="titre">Titre</label><input id="titre" name="titre" required maxlength="150"></div>
       <div><label for="categorie">Catégorie</label><select id="categorie" name="categorie"><?php foreach (CATEGORIES_GALERIE as $c): ?><option><?= e($c) ?></option><?php endforeach; ?></select></div>
       <div><label for="date_souvenir">Date du souvenir</label><input type="date" id="date_souvenir" name="date_souvenir"></div>
-      <div><label for="image">Photo (JPG ou PNG)</label><input type="file" id="image" name="image" accept="image/jpeg,image/png" required></div>
+      <div><label for="image">Photo (tous formats d’image)</label><input type="file" id="image" name="image" accept="image/*" required></div>
       <div class="full"><label for="legende">Légende</label><input id="legende" name="legende" maxlength="255"></div>
     </div>
     <button class="btn" type="submit"><?= icon('upload') ?> Publier</button>

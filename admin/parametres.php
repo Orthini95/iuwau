@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $st = $pdo->prepare('INSERT INTO parametres (cle, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)');
         foreach ($valeurs as $cle => $v) $st->execute([$cle, $v]);
+        unset($_SESSION['_params']);   // le cache des réglages est renouvelé tout de suite
         foreach ($anciens as $a) supprimer_fichier($a);
         journaliser('parametres_modifies', GROUPES_PARAMS[$groupe][0] . ' : ' . implode(', ', array_keys($valeurs)));
         flash('ok', 'Paramètres « ' . GROUPES_PARAMS[$groupe][0] . ' » enregistrés.');
@@ -78,7 +79,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="full"><label for="p_<?= e($cle) ?>"><?= e($lb) ?></label>
           <?php if ($src): ?><div style="margin:6px 0;background:repeating-conic-gradient(#eef2fb 0 25%,#fff 0 50%) 0 0/16px 16px;display:inline-block;border-radius:10px;padding:6px"><img src="<?= e($src) ?>" alt="" style="max-height:70px;display:block"></div>
             <label class="check"><input type="checkbox" name="retirer_<?= e($cle) ?>" value="1"> Retirer</label><?php endif; ?>
-          <input type="file" id="p_<?= e($cle) ?>" name="<?= e($cle) ?>" accept="image/png,image/jpeg"><?= $aide ? '<p class="aide">' . e($aide) . '</p>' : '' ?></div>
+          <input type="file" id="p_<?= e($cle) ?>" name="<?= e($cle) ?>" accept="image/*"><?= $aide ? '<p class="aide">' . e($aide) . '</p>' : '' ?></div>
       <?php elseif ($type === 'color'): ?>
         <div><label for="p_<?= e($cle) ?>"><?= e($lb) ?></label><input type="color" id="p_<?= e($cle) ?>" name="<?= e($cle) ?>" value="<?= e($val ?: $defaut) ?>" style="height:46px;padding:4px"><?= $aide ? '<p class="aide">' . e($aide) . '</p>' : '' ?></div>
       <?php elseif (str_starts_with($type, 'select:')): ?>

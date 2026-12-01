@@ -61,7 +61,7 @@ require __DIR__ . '/../includes/header.php';
       <div><label for="titre">Titre</label><input id="titre" name="titre" required maxlength="150" value="<?= e($edit['titre'] ?? '') ?>"></div>
       <div><label for="categorie">Catégorie</label><select id="categorie" name="categorie"><?php foreach (CATEGORIES_ECRITS as $c): ?><option <?= sel($edit['categorie'] ?? '', $c) ?>><?= e($c) ?></option><?php endforeach; ?></select></div>
       <div><label for="auteur_nom">Auteur (vide = toi)</label><input id="auteur_nom" name="auteur_nom" maxlength="120" value="<?= e($edit['auteur_nom'] ?? '') ?>"></div>
-      <div><label for="image">Image (facultatif)</label><input type="file" id="image" name="image" accept="image/jpeg,image/png"></div>
+      <div><label for="image">Image (facultatif)</label><input type="file" id="image" name="image" accept="image/*"></div>
       <div class="full"><label for="resume">Résumé</label><input id="resume" name="resume" maxlength="255" value="<?= e($edit['resume'] ?? '') ?>"></div>
       <div class="full"><label for="contenu">Texte</label><textarea id="contenu" name="contenu" required style="min-height:220px"><?= e($edit['contenu'] ?? '') ?></textarea></div>
     </div>

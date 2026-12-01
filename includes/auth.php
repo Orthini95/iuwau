@@ -12,8 +12,6 @@
  *  - le compte est relu en base à chaque page : suspension et changement de rôle immédiats ;
  *  - journal d'audit des connexions et des actions sensibles.
  */
-require_once __DIR__ . '/helpers.php';
-
 /** En-têtes HTTP de sécurité envoyés avec chaque page. */
 function envoyer_en_tetes_securite(): void
 {
@@ -53,6 +51,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Chargé APRÈS le démarrage de la session : les réglages (param) peuvent ainsi être gardés 60 s dans la session
+require_once __DIR__ . '/helpers.php';
+
 /** Détruit la session (déconnexion). */
 function fermer_session(): void
 {
@@ -81,7 +82,7 @@ function controler_session(): void
         flash('err', $motif);
         return;
     }
-    $_SESSION['activite'] = $maintenant;
+    if ($maintenant - (int)($_SESSION['activite'] ?? 0) >= 60) $_SESSION['activite'] = $maintenant;   // précision d'une minute : évite de réécrire la session à chaque page
 }
 controler_session();
 
@@ -96,7 +97,7 @@ function user(): ?array
     if (empty($_SESSION['user'])) return null;
     if (!$rafraichi) {
         $rafraichi = true;
-        $st = db()->prepare('SELECT id, nom, prenom, email, role, statut, motif_refus, photo, mdp_a_changer FROM users WHERE id = ?');
+        $st = db()->prepare('SELECT id, nom, prenom, email, role, statut, motif_refus, photo, mdp_a_changer, (SELECT COUNT(*) FROM notifications n WHERE n.user_id = users.id AND n.lu = 0) AS nb_notifs FROM users WHERE id = ?');
         $st->execute([$_SESSION['user']['id']]);
         $u = $st->fetch();
         if (!$u || $u['statut'] === 'suspendu') {
@@ -105,6 +106,7 @@ function user(): ?array
             flash('err', 'Ce compte n\'est plus actif. Contacte l\'administration.');
             return null;
         }
+        $GLOBALS['_pre']['notifs'][(int)$u['id']] = (int)$u['nb_notifs'];   // évite une requête de plus (pastille du menu)
         $_SESSION['user'] = ['id' => (int)$u['id'], 'nom' => $u['nom'], 'prenom' => $u['prenom'], 'email' => $u['email'], 'role' => $u['role'],
                              'statut' => $u['statut'], 'motif_refus' => $u['motif_refus'], 'photo' => $u['photo'], 'mdp_a_changer' => (int)$u['mdp_a_changer']];
     }

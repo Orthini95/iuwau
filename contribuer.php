@@ -66,7 +66,7 @@ require __DIR__ . '/includes/header.php';
       <div><label for="ph_titre">Titre</label><input id="ph_titre" name="titre" required maxlength="150"></div>
       <div><label for="ph_cat">Catégorie</label><select id="ph_cat" name="categorie"><?php foreach (CATEGORIES_GALERIE as $c): ?><option><?= e($c) ?></option><?php endforeach; ?></select></div>
       <div><label for="ph_date">Date du souvenir</label><input type="date" id="ph_date" name="date_souvenir" max="<?= date('Y-m-d') ?>"></div>
-      <div><label for="ph_img">Photo (JPG ou PNG, 6 Mo max)</label><input type="file" id="ph_img" name="image" accept="image/jpeg,image/png" required></div>
+      <div><label for="ph_img">Photo (tous formats d’image, 6 Mo max)</label><input type="file" id="ph_img" name="image" accept="image/*" required></div>
       <div class="full"><label for="ph_leg">Légende</label><input id="ph_leg" name="legende" maxlength="255"></div>
     </div>
     <button class="btn" type="submit"><?= icon('upload') ?> Envoyer pour validation</button>
@@ -80,7 +80,7 @@ require __DIR__ . '/includes/header.php';
       <div><label for="ec_cat">Catégorie</label><select id="ec_cat" name="categorie"><?php foreach (CATEGORIES_ECRITS as $c): ?><option><?= e($c) ?></option><?php endforeach; ?></select></div>
       <div class="full"><label for="ec_res">Résumé (une phrase)</label><input id="ec_res" name="resume" maxlength="255"></div>
       <div class="full"><label for="ec_txt">Texte</label><textarea id="ec_txt" name="contenu" required minlength="80" maxlength="20000" style="min-height:200px"></textarea></div>
-      <div class="full"><label for="ec_img">Image d'illustration (facultatif)</label><input type="file" id="ec_img" name="image" accept="image/jpeg,image/png"></div>
+      <div class="full"><label for="ec_img">Image d'illustration (facultatif)</label><input type="file" id="ec_img" name="image" accept="image/*"></div>
     </div>
     <button class="btn" type="submit"><?= icon('upload') ?> Envoyer pour validation</button>
   </form>

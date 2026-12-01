@@ -121,6 +121,7 @@ function nav_items(string $espace): array
                 ni('admin/menu.php', 'Menu', 'grid', ['desktop' => false, 'fallback' => true]),
                 ni('admin/parametres.php', 'Paramètres', 'sliders', ['mobile' => false, 'groupe' => $g6]),
                 ni('admin/journal.php', 'Journal', 'file', ['mobile' => false, 'groupe' => $g6]),
+                ni('admin/diagnostic.php', 'Diagnostic', 'sliders', ['mobile' => false, 'groupe' => $g6]),
                 ni('notifications.php', 'Notifications', 'inbox', ['mobile' => false, 'badge' => $notifs, 'groupe' => $g6]),
                 ni('profil.php', 'Mon compte', 'lock', ['mobile' => false, 'groupe' => $g6]),
                 ni('site/accueil.php', 'Site de l\'université', 'globe', ['mobile' => false, 'groupe' => $g6]),

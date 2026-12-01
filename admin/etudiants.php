@@ -114,7 +114,7 @@ require __DIR__ . '/../includes/header.php';
       <div><label>Nom</label><input name="nom" required value="<?= e($edit['nom'] ?? '') ?>"></div>
       <div><label>Prénom(s)</label><input name="prenom" required value="<?= e($edit['prenom'] ?? '') ?>"></div>
       <div><label>Email (identifiant)</label><input type="email" name="email" required value="<?= e($edit['email'] ?? '') ?>"></div>
-      <div><label>Mot de passe <?= $edit ? '(vide = inchangé)' : '' ?></label><input type="password" name="mot_de_passe" <?= $edit ? '' : 'required' ?> minlength="<?= (int)param('mdp_longueur_min') ?>" autocomplete="new-password"></div>
+      <div><label>Mot de passe <?= $edit ? '(vide = inchangé)' : '' ?></label><span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-1" aria-label="Afficher le mot de passe"><input type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" name="mot_de_passe" <?= $edit ? '' : 'required' ?> minlength="<?= (int)param('mdp_longueur_min') ?>" autocomplete="new-password"><?= mdp_oeil('voir-1') ?></span></div>
       <div><label>Sexe</label><select name="sexe"><option value="F" <?= sel($edit['sexe'] ?? '', 'F') ?>>Féminin</option><option value="M" <?= sel($edit['sexe'] ?? 'M', 'M') ?>>Masculin</option></select></div>
       <div><label>Filière</label><select name="filiere_id"><?php foreach ($filieres as $fi): ?><option value="<?= (int)$fi['id'] ?>" <?= sel($edit['filiere_id'] ?? '', $fi['id']) ?>><?= e($fi['code'] . ' — ' . $fi['nom']) ?></option><?php endforeach; ?></select></div>
       <div><label>Niveau</label><select name="niveau"><?php foreach (NIVEAUX as $nv): ?><option <?= sel($edit['niveau'] ?? 'L1', $nv) ?>><?= e($nv) ?></option><?php endforeach; ?></select></div>

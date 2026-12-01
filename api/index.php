@@ -34,13 +34,13 @@ if (preg_match('#(^|/)(\.|includes/|storage/|api/)#', $chemin)
 }
 
 // Images envoyées par les utilisateurs : sur Vercel elles sont rangées dans la base de données
-if (preg_match('#^/(uploads/[a-z]+/[a-f0-9]{32}(?:_t)?\.(jpg|png))$#', $chemin, $m)) {
+if (preg_match('#^/(uploads/[a-z]+/[a-f0-9]{32}(?:_t)?\.(jpg|png|webp|gif))$#', $chemin, $m)) {
     require_once $racine . '/includes/db.php';
     require_once $racine . '/includes/uploads.php';
     if (fichiers_en_base()) {
         try { $octets = fichier_lire($m[1]); } catch (Throwable $e) { $octets = null; }
         if ($octets === null) refuser(404);
-        header('Content-Type: ' . ($m[2] === 'png' ? 'image/png' : 'image/jpeg'));
+        header('Content-Type: ' . fichier_mime_ext($m[1]));
         header('Cache-Control: public, max-age=31536000, immutable');
         header('X-Content-Type-Options: nosniff');
         header('Content-Length: ' . strlen($octets));
@@ -65,7 +65,7 @@ if ($ext === 'php') {
 
 // Fichiers statiques autorisés (CSS, polices, images, favicon…)
 $types = ['css' => 'text/css', 'woff2' => 'font/woff2', 'svg' => 'image/svg+xml', 'png' => 'image/png',
-          'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'ico' => 'image/x-icon',
+          'jpg' => 'image/jpeg', 'gif' => 'image/gif', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'ico' => 'image/x-icon',
           'txt' => 'text/plain; charset=utf-8', 'ttf' => 'font/ttf', 'woff' => 'font/woff'];
 if (!isset($types[$ext])) refuser(404);
 header('Content-Type: ' . $types[$ext]);

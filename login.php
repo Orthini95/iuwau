@@ -55,7 +55,7 @@ require __DIR__ . '/includes/header.php';
   </div>
   <div class="champ">
     <label for="mdp">Mot de passe</label>
-    <input type="password" id="mdp" name="mot_de_passe" required autocomplete="current-password" maxlength="200">
+    <span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-1" aria-label="Afficher le mot de passe"><input type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" id="mdp" name="mot_de_passe" required autocomplete="current-password" maxlength="200"><?= mdp_oeil('voir-1') ?></span>
   </div>
   <button class="btn btn-block btn-lg" type="submit"><?= icon('lock') ?> Se connecter</button>
   <div class="auth-links">

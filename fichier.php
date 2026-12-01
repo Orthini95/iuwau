@@ -15,13 +15,14 @@ $pdo = db();
 $st = $pdo->prepare('SELECT COALESCE(e.piece, t.piece) FROM users u LEFT JOIN etudiants e ON e.user_id = u.id LEFT JOIN enseignants t ON t.user_id = u.id WHERE u.id = ?');
 $st->execute([$id]);
 $chemin = (string)$st->fetchColumn();
-if (!preg_match('#^storage/pieces/[a-f0-9]{32}\.(jpg|pdf)$#', $chemin) || ($octets = fichier_lire($chemin)) === null) {
+if (!preg_match('#^storage/pieces/[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$#', $chemin) || ($octets = fichier_lire($chemin)) === null) {
     http_response_code(404); exit('Aucune pièce.');
 }
 if ($u['role'] === 'admin') journaliser('piece_consultee', 'compte ' . $id);
-$pdf = str_ends_with($chemin, '.pdf');
-header('Content-Type: ' . ($pdf ? 'application/pdf' : 'image/jpeg'));
-header('Content-Disposition: inline; filename="piece-' . $id . ($pdf ? '.pdf' : '.jpg') . '"');
+$ext = strtolower(pathinfo($chemin, PATHINFO_EXTENSION));
+header('Content-Type: ' . fichier_mime_ext($chemin));
+header('X-Content-Type-Options: nosniff');
+header('Content-Disposition: inline; filename="piece-' . $id . '.' . $ext . '"');
 header('Content-Length: ' . strlen($octets));
 header('Cache-Control: private, no-store');
 header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");

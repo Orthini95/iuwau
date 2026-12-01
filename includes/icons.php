@@ -47,6 +47,7 @@ function icon(string $nom, string $classe = ''): string
         'camera' => 'camera',
         'pen' => 'pen',
         'eye' => 'eye',
+        'eye-slash' => 'eye-slash',
         'shield-check' => 'shield-halved',
         'alert' => 'triangle-exclamation',
         'search' => 'magnifying-glass',

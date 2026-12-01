@@ -88,11 +88,11 @@ require __DIR__ . '/includes/header.php';
   <h2><?= icon('camera') ?> Photo de profil</h2>
   <form method="post" enctype="multipart/form-data" class="btn-row">
     <?= csrf_field() ?><input type="hidden" name="action" value="photo">
-    <input type="file" name="photo" accept="image/jpeg,image/png" required>
+    <input type="file" name="photo" accept="image/*" required>
     <button class="btn" type="submit"><?= icon('upload') ?> Envoyer</button>
   </form>
   <?php if (!empty($u['photo'])): ?><form method="post" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="photo_supprimer"><button class="btn btn-sm btn-gris" type="submit">Retirer ma photo</button></form><?php endif; ?>
-  <p class="aide">JPG ou PNG, 4 Mo maximum. Elle est recadrée en carré automatiquement.</p>
+  <p class="aide">Tous formats d’image, 4 Mo maximum. Elle est recadrée en carré automatiquement.</p>
 </div>
 
 <div class="card">
@@ -100,9 +100,9 @@ require __DIR__ . '/includes/header.php';
   <form method="post" autocomplete="off">
     <?= csrf_field() ?>
     <div class="form-grid">
-      <div class="full"><label for="actuel">Mot de passe actuel</label><input type="password" id="actuel" name="actuel" required autocomplete="current-password"></div>
-      <div><label for="n1">Nouveau mot de passe</label><input type="password" id="n1" name="nouveau" required minlength="<?= (int)param('mdp_longueur_min') ?>" autocomplete="new-password"></div>
-      <div><label for="n2">Confirmer</label><input type="password" id="n2" name="nouveau2" required minlength="<?= (int)param('mdp_longueur_min') ?>" autocomplete="new-password"></div>
+      <div class="full"><label for="actuel">Mot de passe actuel</label><span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-1" aria-label="Afficher le mot de passe"><input type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" id="actuel" name="actuel" required autocomplete="current-password"><?= mdp_oeil('voir-1') ?></span></div>
+      <div><label for="n1">Nouveau mot de passe</label><span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-2" aria-label="Afficher le mot de passe"><input type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" id="n1" name="nouveau" required minlength="<?= (int)param('mdp_longueur_min') ?>" autocomplete="new-password"><?= mdp_oeil('voir-2') ?></span></div>
+      <div><label for="n2">Confirmer</label><span class="mdp-wrap"><input type="checkbox" class="mdp-voir" id="voir-3" aria-label="Afficher le mot de passe"><input type="text" class="mdp-input" autocapitalize="off" autocorrect="off" spellcheck="false" id="n2" name="nouveau2" required minlength="<?= (int)param('mdp_longueur_min') ?>" autocomplete="new-password"><?= mdp_oeil('voir-3') ?></span></div>
     </div>
     <button class="btn" type="submit"><?= icon('check') ?> Enregistrer</button>
   </form>

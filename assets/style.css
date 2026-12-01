@@ -546,3 +546,18 @@ i.ico{display:inline-grid;place-items:center;line-height:1;text-align:center}
 @media (prefers-reduced-motion:reduce){.bn-track::before,.bn-indicator{animation:none}}
 .bn-indicator{top:-17px}
 .bottom-nav{filter:drop-shadow(0 -4px 10px rgba(15,23,42,.10))}
+
+/* --- Champ mot de passe avec bouton « œil » (sans JavaScript) --- */
+.mdp-wrap{position:relative;display:block}
+.mdp-wrap .mdp-voir{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mdp-wrap .mdp-input{padding-right:48px;-webkit-text-security:disc;text-security:disc}
+.mdp-wrap .mdp-voir:checked ~ .mdp-input{-webkit-text-security:none;text-security:none}
+.mdp-wrap .mdp-voir:focus-visible ~ .mdp-oeil{outline:2px solid var(--primary-2);outline-offset:2px}
+.mdp-oeil{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;margin:0;cursor:pointer;color:#5b6b8c;border-radius:10px;font-size:1.05rem}
+.mdp-oeil:hover{color:var(--primary)}
+.mdp-oeil .off{display:none}
+.mdp-wrap .mdp-voir:checked ~ .mdp-oeil .on{display:none}
+.mdp-wrap .mdp-voir:checked ~ .mdp-oeil .off{display:inline-grid}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.fichier-garde{margin:0 0 8px;padding:8px 10px;border-radius:12px;background:#ecfdf3;color:#166534;font-size:.85rem}

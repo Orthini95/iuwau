@@ -90,8 +90,8 @@ require __DIR__ . '/../includes/header.php';
       <div><label for="reference_transaction">Référence de la transaction</label><input id="reference_transaction" name="reference_transaction" required maxlength="60" autocomplete="off"></div>
       <div><label for="date_paiement">Date du paiement</label><input type="date" id="date_paiement" name="date_paiement" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" required></div>
       <div class="full"><label for="preuve">Capture d'écran du SMS ou photo du bordereau <?= param_bool('preuve_obligatoire') ? '(obligatoire)' : '(conseillé)' ?></label>
-        <input type="file" id="preuve" name="preuve" accept="image/jpeg,image/png,application/pdf" <?= param_bool('preuve_obligatoire') ? 'required' : '' ?>>
-        <p class="aide">JPG, PNG ou PDF, 4 Mo maximum. Le fichier est stocké de façon privée : seuls le secrétariat et toi pouvez le voir.</p></div>
+        <input type="file" id="preuve" name="preuve" accept="application/pdf,image/*" <?= param_bool('preuve_obligatoire') ? 'required' : '' ?>>
+        <p class="aide">PDF ou image (tous formats), 4 Mo maximum. Le fichier est stocké de façon privée : seuls le secrétariat et toi pouvez le voir.</p></div>
     </div>
     <button class="btn" type="submit"><?= icon('check') ?> Envoyer la déclaration</button>
   </form>

@@ -30,6 +30,7 @@ $sections = [
     ['admin/messages.php', 'inbox', 'Messages', 'Formulaire de contact'],
     ['admin/exploits.php', 'award', 'Exploits', 'Réussites du site'],
     ['admin/parametres.php', 'sliders', 'Paramètres', 'Plus de 50 réglages'],
+    ['admin/diagnostic.php', 'sliders', 'Diagnostic', 'Vitesse du site et de la base'],
     ['site/accueil.php', 'globe', 'Site public', 'Voir le site'],
     ['notifications.php', 'inbox', 'Notifications', 'Tes alertes'],
     ['profil.php', 'user', 'Mon profil', 'Mot de passe'],

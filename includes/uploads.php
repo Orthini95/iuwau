@@ -12,7 +12,9 @@
  */
 
 const RACINE_APP = __DIR__ . '/..';
-const IMAGES_AUTORISEES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+// Formats d'image acceptés : n'importe quelle image lisible (JPG, PNG, WebP, GIF, BMP, AVIF…).
+// Avec GD (recommandé) l'image est RE-DESSINÉE en JPG/PNG. Sans GD, seuls ces formats sont gardés tels quels :
+const IMAGES_AUTORISEES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
 
 /**
  * Où range-t-on les fichiers ?
@@ -36,7 +38,7 @@ function fichiers_en_base(): bool
 /** Garde-fou : un chemin virtuel doit avoir exactement la forme générée par nous. */
 function fichier_chemin_valide(string $rel): bool
 {
-    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves))/[a-f0-9]{32}(_t)?\.(jpg|png|pdf)$#', $rel);
+    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves))/[a-f0-9]{32}(_t)?\.(jpg|png|webp|gif|pdf)$#', $rel);
 }
 
 /** Enregistre des octets (disque ou base). $rel = chemin virtuel, ex. uploads/photos/ab12….jpg */
@@ -69,6 +71,14 @@ function fichier_lire(string $rel): ?string
     }
     $abs = RACINE_APP . '/' . $rel;
     return is_file($abs) ? (string)file_get_contents($abs) : null;
+}
+
+/** Type MIME d'après l'extension d'un fichier d'envoi. */
+function fichier_mime_ext(string $nom): string
+{
+    return match (strtolower(pathinfo($nom, PATHINFO_EXTENSION))) {
+        'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif', 'pdf' => 'application/pdf', default => 'image/jpeg',
+    };
 }
 
 /** Compatibilité : l'envoi de fichiers marche toujours (disque ou base). */
@@ -107,19 +117,23 @@ function upload_nom(): string
     return bin2hex(random_bytes(16));
 }
 
-/** Ouvre une image avec GD (après contrôle de la taille en pixels). */
-function upload_ouvrir_image(string $tmp, string $mime): GdImage
+/** Type MIME réel d'un fichier image et ses dimensions (lève une erreur si ce n'est pas une image). */
+function upload_info_image(string $tmp): array
 {
     $dim = @getimagesize($tmp);
-    if (!$dim || $dim[0] < 1 || $dim[1] < 1) throw new RuntimeException('Ce fichier n\'est pas une image valide.');
+    if (!$dim || $dim[0] < 1 || $dim[1] < 1) {
+        throw new RuntimeException('Ce fichier n\'est pas une image lisible. Envoie une photo (JPG, PNG, WebP, GIF…) ou, pour une pièce, un PDF. Les photos HEIC d\'iPhone doivent d\'abord être converties en JPG.');
+    }
     if ($dim[0] * $dim[1] > 40_000_000) throw new RuntimeException('Image trop grande (dimensions).');
-    $img = match ($mime) {
-        'image/jpeg' => @imagecreatefromjpeg($tmp),
-        'image/png'  => @imagecreatefrompng($tmp),
-        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($tmp) : false,
-        default      => false,
-    };
-    if (!$img) throw new RuntimeException('Image illisible. Utilise un fichier JPG ou PNG.');
+    return [(string)$dim['mime'], $dim[0], $dim[1]];
+}
+
+/** Ouvre une image avec GD, quel que soit son format (JPG, PNG, WebP, GIF, BMP, AVIF… selon GD). */
+function upload_ouvrir_image(string $tmp, string $mime = ''): GdImage
+{
+    [$mime] = upload_info_image($tmp);
+    $img = @imagecreatefromstring((string)file_get_contents($tmp));
+    if (!$img) throw new RuntimeException('Format d\'image non pris en charge par le serveur. Réessaie avec un JPG ou un PNG.');
     // Redresse les photos de téléphone (orientation EXIF)
     if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
         $ex = @exif_read_data($tmp);
@@ -128,6 +142,16 @@ function upload_ouvrir_image(string $tmp, string $mime): GdImage
         if ($angle) $img = imagerotate($img, $angle, 0) ?: $img;
     }
     return $img;
+}
+
+/** Sans GD : garde l'image telle quelle (si JPG, PNG, WebP ou GIF) et retourne [octets, extension, mime]. */
+function upload_image_brute(string $tmp): array
+{
+    [$mime] = upload_info_image($tmp);
+    if (!isset(IMAGES_AUTORISEES[$mime])) {
+        throw new RuntimeException('Ce format d\'image n\'est pas accepté ici : envoie un JPG, un PNG, un WebP ou un GIF.');
+    }
+    return [(string)file_get_contents($tmp), IMAGES_AUTORISEES[$mime], $mime];
 }
 
 /** Réduit une image pour qu'elle tienne dans $max pixels de large/haut. */
@@ -158,21 +182,21 @@ function upload_dossier(string $relatif): string
 }
 
 /**
- * Photo d'identité / de profil : recadrée en carré, 480 px, JPEG.
+ * Photo d'identité / de profil : recadrée en carré, 480 px, JPEG (n'importe quel format d'image est accepté).
  * Retourne le chemin virtuel (ex. uploads/photos/ab12….jpg).
  */
 function enregistrer_photo(string $champ, string $sous_dossier = 'photos', int $cote = 480): string
 {
     $f = upload_verifier($champ, 4 * 1048576);
-    $mime = upload_mime($f['tmp_name']);
-    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Format non accepté : envoie une photo JPG ou PNG.');
-    $rel = "uploads/$sous_dossier/" . upload_nom() . '.jpg';
-    if (!extension_loaded('gd')) {   // sans GD : on garde le fichier déjà contrôlé (jpg uniquement)
-        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie la photo en JPG (le format PNG demande l\'extension GD de PHP).');
-        fichier_ecrire($rel, (string)file_get_contents($f['tmp_name']), 'image/jpeg');
+    $nom = upload_nom();
+    if (!extension_loaded('gd')) {   // sans GD : on garde l'image déjà contrôlée telle quelle
+        [$octets, $ext, $mime] = upload_image_brute($f['tmp_name']);
+        $rel = "uploads/$sous_dossier/$nom.$ext";
+        fichier_ecrire($rel, $octets, $mime);
         return $rel;
     }
-    $img = upload_ouvrir_image($f['tmp_name'], $mime);
+    $rel = "uploads/$sous_dossier/$nom.jpg";
+    $img = upload_ouvrir_image($f['tmp_name']);
     $w = imagesx($img); $h = imagesy($img); $c = min($w, $h);
     $carre = imagecrop($img, ['x' => (int)(($w - $c) / 2), 'y' => (int)(($h - $c) / 2), 'width' => $c, 'height' => $c]) ?: $img;
     $carre = upload_reduire($carre, $cote);
@@ -188,11 +212,15 @@ function enregistrer_photo(string $champ, string $sous_dossier = 'photos', int $
 function enregistrer_image(string $champ, string $sous_dossier, int $max_px = 1600, bool $png = false, bool $miniature = false): array
 {
     $f = upload_verifier($champ, 6 * 1048576);
-    $mime = upload_mime($f['tmp_name']);
-    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException('Format non accepté : envoie une image JPG ou PNG.');
-    if (!extension_loaded('gd')) throw new RuntimeException('Active l\'extension GD de PHP (php.ini : extension=gd) pour envoyer des images.');
-    $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), $max_px);
     $nom = upload_nom();
+    if (!extension_loaded('gd')) {
+        if ($png || $miniature) throw new RuntimeException('Active l\'extension GD de PHP (php.ini : extension=gd) pour envoyer ce type d\'image.');
+        [$octets, $ext, $mime] = upload_image_brute($f['tmp_name']);   // sans GD : image gardée telle quelle, sans miniature
+        $rel = "uploads/$sous_dossier/$nom.$ext";
+        fichier_ecrire($rel, $octets, $mime);
+        return [$rel, ''];
+    }
+    $img = upload_reduire(upload_ouvrir_image($f['tmp_name']), $max_px);
     $ext = $png ? 'png' : 'jpg';
     $type = $png ? 'image/png' : 'image/jpeg';
     $rel = "uploads/$sous_dossier/$nom.$ext";
@@ -207,25 +235,23 @@ function enregistrer_image(string $champ, string $sous_dossier, int $max_px = 16
 }
 
 /**
- * Stocke une pièce (justificative ou preuve de paiement) : PDF, JPG ou PNG (ré-encodé en JPG).
- * Retourne l'extension utilisée (pdf ou jpg) ; le fichier est rangé sous $rel_sans_ext.<ext>.
+ * Stocke une pièce (justificative ou preuve de paiement) : PDF ou n'importe quelle image
+ * (ré-encodée en JPG avec GD). Retourne l'extension utilisée ; le fichier est rangé sous $dossier_virtuel/$nom.<ext>.
  */
 function enregistrer_document(string $champ, string $dossier_virtuel, string $nom, string $msg_format): string
 {
     $f = upload_verifier($champ, 4 * 1048576);
-    $mime = upload_mime($f['tmp_name']);
-    if ($mime === 'application/pdf') {
-        if ((string)file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') throw new RuntimeException('PDF invalide.');
+    $debut = (string)file_get_contents($f['tmp_name'], false, null, 0, 5);
+    if ($debut === '%PDF-') {
         fichier_ecrire("$dossier_virtuel/$nom.pdf", (string)file_get_contents($f['tmp_name']), 'application/pdf');
         return 'pdf';
     }
-    if (!isset(IMAGES_AUTORISEES[$mime])) throw new RuntimeException($msg_format);
     if (!extension_loaded('gd')) {
-        if ($mime !== 'image/jpeg') throw new RuntimeException('Envoie le document en PDF ou en JPG.');
-        fichier_ecrire("$dossier_virtuel/$nom.jpg", (string)file_get_contents($f['tmp_name']), 'image/jpeg');
-        return 'jpg';
+        [$octets, $ext, $mime] = upload_image_brute($f['tmp_name']);
+        fichier_ecrire("$dossier_virtuel/$nom.$ext", $octets, $mime);
+        return $ext;
     }
-    $img = upload_reduire(upload_ouvrir_image($f['tmp_name'], $mime), 1800);
+    $img = upload_reduire(upload_ouvrir_image($f['tmp_name']), 1800);
     fichier_ecrire("$dossier_virtuel/$nom.jpg", upload_octets($img, false), 'image/jpeg');
     return 'jpg';
 }

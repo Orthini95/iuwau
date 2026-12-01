@@ -50,10 +50,18 @@ function param(string $cle, string $defaut = ''): string
 {
     static $cache = null;
     if ($cache === null) {
-        try {
-            $cache = db()->query('SELECT cle, valeur FROM parametres')->fetchAll(PDO::FETCH_KEY_PAIR);
-        } catch (Throwable $ex) {
-            $cache = [];
+        // Les réglages changent rarement : on les garde 60 s dans la session (évite une requête vers la base à chaque page).
+        $actif = session_status() === PHP_SESSION_ACTIVE;
+        $c = $actif ? ($_SESSION['_params'] ?? null) : null;
+        if (is_array($c) && time() - (int)($c['t'] ?? 0) < 60 && is_array($c['v'] ?? null)) {
+            $cache = $c['v'];
+        } else {
+            try {
+                $cache = db()->query('SELECT cle, valeur FROM parametres')->fetchAll(PDO::FETCH_KEY_PAIR);
+                if ($actif) $_SESSION['_params'] = ['t' => time(), 'v' => $cache];
+            } catch (Throwable $ex) {
+                $cache = [];
+            }
         }
     }
     if (isset($cache[$cle])) return $cache[$cle];
@@ -323,6 +331,7 @@ function nb_non_lus(int $user_id, string $role): int
 
 function nb_messages_non_lus(): int
 {
+    if (isset($GLOBALS['_pre']['messages'])) return (int)$GLOBALS['_pre']['messages'];   // déjà compté avec les validations
     return (int)db()->query('SELECT COUNT(*) FROM messages_contact WHERE lu = 0')->fetchColumn();
 }
 
@@ -371,4 +380,13 @@ function html_pagination(array $pg): string
     for ($i = $debut; $i <= $fin; $i++) $h .= $lien($i, (string)$i, $i === $pg['page']);
     if ($fin < $pg['pages']) $h .= ($fin < $pg['pages'] - 1 ? '<span class="pg off">…</span>' : '') . $lien($pg['pages'], (string)$pg['pages']);
     return $h . $lien($pg['page'] + 1, 'Suivant ›', false, $pg['page'] >= $pg['pages']) . '<span class="pg-info">' . $pg['total'] . ' résultat(s)</span></nav>';
+}
+
+
+/** Bouton « œil » (sans JavaScript) : coche une case cachée qui démasque le champ mot de passe voisin. */
+function mdp_oeil(string $id): string
+{
+    return '<label class="mdp-oeil" for="' . e($id) . '" title="Afficher / masquer le mot de passe">'
+         . '<span class="on">' . icon('eye') . '</span><span class="off">' . icon('eye-slash') . '</span>'
+         . '<span class="sr-only">Afficher ou masquer le mot de passe</span></label>';
 }
