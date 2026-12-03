@@ -9,7 +9,7 @@ $chemin = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?
 $chemin = '/' . ltrim(str_replace(['\\', "\0"], ['/', ''], $chemin), '/');
 
 // Vercel est un proxy : HTTPS et adresse IP réelle viennent de ses en-têtes (posés par Vercel, non falsifiables).
-if (getenv('VERCEL') || getenv('IUWAU_VERCEL')) {
+if (getenv('VERCEL') || getenv('IUWAU_VERCEL') || isset($_SERVER['HTTP_X_VERCEL_ID'])) {
     if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') $_SERVER['HTTPS'] = 'on';
     $ip = trim(explode(',', $_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0] ?? '');
     if (filter_var($ip, FILTER_VALIDATE_IP)) $_SERVER['REMOTE_ADDR'] = $ip;
@@ -64,7 +64,7 @@ if ($ext === 'php') {
 }
 
 // Fichiers statiques autorisés (CSS, polices, images, favicon…)
-$types = ['css' => 'text/css', 'woff2' => 'font/woff2', 'svg' => 'image/svg+xml', 'png' => 'image/png',
+$types = ['css' => 'text/css', 'js' => 'application/javascript; charset=utf-8', 'woff2' => 'font/woff2', 'svg' => 'image/svg+xml', 'png' => 'image/png',
           'jpg' => 'image/jpeg', 'gif' => 'image/gif', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'ico' => 'image/x-icon',
           'txt' => 'text/plain; charset=utf-8', 'ttf' => 'font/ttf', 'woff' => 'font/woff'];
 if (!isset($types[$ext])) refuser(404);

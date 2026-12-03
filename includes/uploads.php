@@ -38,7 +38,7 @@ function fichiers_en_base(): bool
 /** Garde-fou : un chemin virtuel doit avoir exactement la forme générée par nous. */
 function fichier_chemin_valide(string $rel): bool
 {
-    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves))/[a-f0-9]{32}(_t)?\.(jpg|png|webp|gif|pdf)$#', $rel);
+    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves|messages|fil))/[a-f0-9]{32}(_t)?\.(jpg|png|webp|gif|pdf)$#', $rel);
 }
 
 /** Enregistre des octets (disque ou base). $rel = chemin virtuel, ex. uploads/photos/ab12….jpg */

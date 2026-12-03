@@ -1,0 +1,376 @@
+/*
+ * IUWAU — app.js : le socle JavaScript du site (léger, sans bibliothèque, sans rien d'extérieur).
+ *
+ * Principe : « amélioration progressive ». Sans JavaScript, le site marche exactement comme avant ;
+ * avec JavaScript, il devient plus rapide et plus agréable. Cinq fonctions :
+ *   1. Navigation rapide : les liens ne rechargent plus tout (ni polices, ni CSS) ; la page suivante
+ *      est même préchargée dès que le doigt ou la souris touche le lien.
+ *   2. Barre de chargement en haut de l'écran.
+ *   3. Réduction des photos AVANT l'envoi (résout les photos trop lourdes et les HEIC d'iPhone).
+ *   4. Anti double-clic sur les boutons d'envoi.
+ *   5. Petits plus : messages qui disparaissent seuls, recherche en direct dans les tableaux.
+ *
+ * Sécurité : aucun code n'est exécuté depuis les pages reçues (elles sont lues avec DOMParser, jamais
+ * évaluées) ; tout reste sur la même origine ; la politique CSP n'autorise que ce fichier.
+ */
+(function () {
+  'use strict';
+
+  var racine = document.documentElement;
+  var prefereMoinsDeMouvement = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var economieData = navigator.connection && navigator.connection.saveData;
+
+  /* ---------- 2. Barre de chargement ---------- */
+  var barre = document.createElement('div');
+  barre.id = 'barre-chargement';
+  barre.setAttribute('aria-hidden', 'true');
+  racine.appendChild(barre);
+  var minuteurBarre = null;
+
+  function barreDebut() {
+    clearInterval(minuteurBarre);
+    var p = 8;
+    barre.style.transition = 'none';
+    barre.style.opacity = '1';
+    barre.style.width = p + '%';
+    void barre.offsetWidth;
+    barre.style.transition = 'width .3s ease, opacity .3s ease';
+    minuteurBarre = setInterval(function () {
+      p += (92 - p) * 0.12;          // ralentit en approchant de la fin
+      barre.style.width = p + '%';
+    }, 250);
+  }
+  function barreFin() {
+    clearInterval(minuteurBarre);
+    barre.style.width = '100%';
+    setTimeout(function () { barre.style.opacity = '0'; }, 220);
+    setTimeout(function () { barre.style.width = '0'; }, 560);
+  }
+
+  /* ---------- 1. Navigation rapide ---------- */
+  var cache = new Map();          // adresse -> { t: heure, p: promesse du texte HTML }
+  var DUREE_CACHE = 20000;        // 20 s : une page préchargée reste valable un instant seulement
+  var navigationEnCours = 0;
+
+  function memeOrigine(url) { return url.origin === location.origin; }
+
+  function lienEligible(a, e) {
+    if (!a || !a.href) return false;
+    if (a.target && a.target !== '_self') return false;
+    if (a.hasAttribute('download') || a.hasAttribute('data-dur')) return false;
+    if (e && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return false;
+    var u;
+    try { u = new URL(a.href, location.href); } catch (x) { return false; }
+    if (!/^https?:$/.test(u.protocol) || !memeOrigine(u)) return false;
+    if (u.pathname === location.pathname && u.search === location.search && u.hash) return false;  // simple ancre
+    // Jamais en navigation rapide : déconnexion, fichiers, PDF, exports, impressions
+    if (/\/(logout|fichier|fichier_preuve|salle_qr)\.php$/.test(u.pathname)) return false;
+    if (/\/pdf\//.test(u.pathname) || /(^|[?&])(export|pdf|imprimer|telecharger)=/.test(u.search)) return false;
+    if (/\.(pdf|zip|csv|png|jpe?g|webp|gif|svg|docx?|xlsx?)$/i.test(u.pathname)) return false;
+    return true;
+  }
+
+  function chercher(url) {
+    var c = cache.get(url);
+    if (c && Date.now() - c.t < DUREE_CACHE) return c.p;
+    var p = fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-nav', 'Accept': 'text/html' } })
+      .then(function (r) {
+        var type = r.headers.get('content-type') || '';
+        if (!r.ok || type.indexOf('text/html') === -1) throw new Error('non-html');
+        return r.text().then(function (texte) { return { texte: texte, url: r.url }; });
+      });
+    cache.set(url, { t: Date.now(), p: p });
+    p.catch(function () { cache.delete(url); });
+    return p;
+  }
+
+  function styleInline(doc) {
+    var s = '';
+    doc.querySelectorAll('head style').forEach(function (n) { s += n.textContent; });
+    return s;
+  }
+
+  function afficher(resultat, pousser) {
+    var doc = new DOMParser().parseFromString(resultat.texte, 'text/html');
+    var nouveauCorps = doc.body;
+    // Même « famille » de page ? (portail / site / connexion + même couleur) sinon on charge normalement
+    var memeFamille = nouveauCorps && nouveauCorps.className.split(' ')[0] === document.body.className.split(' ')[0]
+      && (nouveauCorps.className.match(/esp-\w+/) || [''])[0] === (document.body.className.match(/esp-\w+/) || [''])[0]
+      && styleInline(doc) === styleInline(document)
+      && !doc.querySelector('meta[http-equiv="refresh"]');
+    if (!memeFamille) return false;
+
+    document.title = doc.title;
+    document.body.className = nouveauCorps.className;
+    document.body.innerHTML = nouveauCorps.innerHTML;
+    if (pousser) history.pushState({ iuwau: 1 }, '', resultat.url);
+    window.scrollTo(0, 0);
+    document.body.classList.add('page-entree');
+    if (!prefereMoinsDeMouvement) setTimeout(function () { document.body.classList.remove('page-entree'); }, 400);
+    initialiser();
+    return true;
+  }
+
+  function aller(url, pousser) {
+    var numero = ++navigationEnCours;
+    barreDebut();
+    chercher(url).then(function (res) {
+      if (numero !== navigationEnCours) return;                       // l'utilisateur a cliqué ailleurs entre-temps
+      var u = new URL(res.url);
+      // Redirigé vers la connexion / l'accueil public (session finie) : on laisse le navigateur faire
+      if (/\/(login|index)\.php$/.test(u.pathname) && !/\/(login|index)\.php$/.test(new URL(url).pathname)) { location.href = res.url; return; }
+      if (!afficher(res, pousser)) { location.href = url; return; }
+      barreFin();
+    }).catch(function () { if (numero === navigationEnCours) location.href = url; });
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a');
+    if (!lienEligible(a, e)) return;
+    if (!window.history || !window.fetch || !window.DOMParser) return;
+    e.preventDefault();
+    aller(new URL(a.href, location.href).href, true);
+  });
+
+  window.addEventListener('popstate', function () { aller(location.href, false); });
+
+  // Préchargement : dès que le doigt ou la souris approche un lien
+  function precharger(e) {
+    if (economieData) return;
+    var a = e.target.closest && e.target.closest('a');
+    if (!lienEligible(a, null)) return;
+    var u = new URL(a.href, location.href).href;
+    if (u === location.href) return;
+    chercher(u).catch(function () {});
+  }
+  document.addEventListener('touchstart', precharger, { passive: true });
+  document.addEventListener('mouseover', precharger, { passive: true });
+
+  /* Confirmation avant une action : <button data-confirm="Question ?"> */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-confirm]');
+    if (b && !window.confirm(b.getAttribute('data-confirm'))) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  /* ---------- 4. Anti double-clic + barre pour les envois de formulaires ---------- */
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!(f instanceof HTMLFormElement) || f.hasAttribute('data-libre')) return;
+    if (f.dataset.envoi === '1') { e.preventDefault(); return; }      // déjà envoyé : on ignore le 2e clic
+    f.dataset.envoi = '1';
+    barreDebut();
+    // « setTimeout 0 » : le formulaire est déjà lu ; on peut griser les boutons sans perdre leur valeur
+    setTimeout(function () {
+      f.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(function (b) {
+        b.classList.add('envoi-en-cours'); b.setAttribute('aria-busy', 'true');
+      });
+      f.classList.add('formulaire-envoi');
+    }, 0);
+  });
+  // Retour arrière (cache du navigateur) : on remet les boutons en état
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) {
+      document.querySelectorAll('form').forEach(function (f) { delete f.dataset.envoi; f.classList.remove('formulaire-envoi'); });
+      document.querySelectorAll('.envoi-en-cours').forEach(function (b) { b.classList.remove('envoi-en-cours'); b.removeAttribute('aria-busy'); });
+      barreFin();
+    }
+  });
+
+  /* ---------- 3. Réduction des photos avant l'envoi ---------- */
+  function octets(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'; }
+
+  function lireImage(fichier) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(fichier, { imageOrientation: 'from-image' }).catch(function () { return chargerImg(fichier); });
+    }
+    return chargerImg(fichier);
+  }
+  function chargerImg(fichier) {
+    return new Promise(function (ok, ko) {
+      var img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = function () { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('illisible')); };
+      img.src = url;
+    });
+  }
+
+  function reduirePhoto(input) {
+    var fichier = input.files && input.files[0];
+    var note = input.parentNode.querySelector('.note-reduction');
+    if (note) note.remove();
+    if (!fichier || !window.DataTransfer || !HTMLCanvasElement.prototype.toBlob) return;
+    var estImage = /^image\//.test(fichier.type) || /\.(heic|heif|jpe?g|png|webp|gif|bmp|avif)$/i.test(fichier.name);
+    if (!estImage || fichier.type === 'image/gif') return;            // PDF et GIF animés : inchangés
+    var max = parseInt(input.getAttribute('data-max') || '1600', 10);
+    var msg = document.createElement('small');
+    msg.className = 'aide note-reduction';
+    msg.textContent = 'Préparation de la photo…';
+    input.insertAdjacentElement('afterend', msg);
+
+    lireImage(fichier).then(function (img) {
+      var l = img.width, h = img.height, ratio = Math.min(1, max / Math.max(l, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(l * ratio); c.height = Math.round(h * ratio);
+      var g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);      // fond blanc (PNG transparents)
+      g.drawImage(img, 0, 0, c.width, c.height);
+      if (img.close) img.close();
+      c.toBlob(function (blob) {
+        if (!blob) { msg.remove(); return; }
+        // On remplace seulement si c'est utile : plus léger, ou format que le serveur ne lit pas (HEIC)
+        var heic = /hei[cf]/i.test(fichier.type + fichier.name);
+        if (blob.size >= fichier.size && !heic) { msg.textContent = '✓ Photo prête (' + octets(fichier.size) + ').'; return; }
+        var nom = (fichier.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg';
+        var neuf = new File([blob], nom, { type: 'image/jpeg', lastModified: Date.now() });
+        var dt = new DataTransfer(); dt.items.add(neuf);
+        input.files = dt.files;
+        msg.textContent = '✓ Photo réduite : ' + octets(fichier.size) + ' → ' + octets(blob.size) + '.';
+      }, 'image/jpeg', 0.86);
+    }).catch(function () { msg.remove(); });                           // format illisible ici : le serveur décidera
+  }
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches('input[type="file"]') && /image/.test(t.getAttribute('accept') || '')) reduirePhoto(t);
+  });
+
+  /* ---------- 5. Petits plus ---------- */
+  /* ---------- 6. Messagerie : envoi sans recharger + nouveaux messages en direct ---------- */
+  var minuteurChat = null;
+  function initialiserChat() {
+    clearTimeout(minuteurChat);
+    var zone = document.querySelector('[data-chat]');
+    if (!zone) return;
+    var fil = document.getElementById('fil');
+    var form = zone.querySelector('[data-chat-form]');
+    var info = zone.querySelector('.chat-info');
+    var base = zone.getAttribute('data-url');
+    var enCours = false;
+
+    function bas(force) {
+      var proche = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 140;
+      if (force || proche) fil.scrollTop = fil.scrollHeight;
+    }
+    function ajouter(html, dernier) {
+      if (dernier) fil.setAttribute('data-dernier', dernier);
+      if (!html) return false;
+      var vide = document.getElementById('fil-vide'); if (vide) vide.remove();
+      var t = document.createElement('div'); t.innerHTML = html;
+      var neuf = false;
+      while (t.firstChild) {
+        var n = t.firstChild;
+        if (n.nodeType === 1 && n.getAttribute('data-mid') && fil.querySelector('[data-mid="' + n.getAttribute('data-mid') + '"]')) { t.removeChild(n); continue; }
+        fil.appendChild(n); neuf = true;
+      }
+      return neuf;
+    }
+    function actualiser() {
+      clearTimeout(minuteurChat);
+      if (!document.body.contains(fil)) return;
+      if (enCours || document.hidden) { minuteurChat = setTimeout(actualiser, 5000); return; }
+      enCours = true;
+      fetch(base + '&json=1&apres=' + encodeURIComponent(fil.getAttribute('data-dernier') || 0), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) { var haut = fil.scrollHeight; if (ajouter(d.html, d.dernier)) bas(false); })
+        .catch(function () {})
+        .then(function () { enCours = false; minuteurChat = setTimeout(actualiser, 3500); });
+    }
+
+    bas(true);
+    minuteurChat = setTimeout(actualiser, 3500);
+
+    // Signalement d'un message
+    fil.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-signaler]');
+      if (!b) return;
+      if (!window.confirm('Signaler ce message à l\'administration ?')) return;
+      document.getElementById('signaler-mid').value = b.getAttribute('data-signaler');
+      document.getElementById('form-signaler').submit();
+    });
+
+    if (!form) return;
+    var zoneTexte = form.querySelector('textarea');
+    function grandir() { zoneTexte.style.height = 'auto'; var h = Math.min(zoneTexte.scrollHeight, 130); zoneTexte.style.height = h + 'px'; zoneTexte.style.overflowY = zoneTexte.scrollHeight > 130 ? 'auto' : 'hidden'; }
+    zoneTexte.addEventListener('input', grandir);
+    // Entrée = retour à la ligne (envoi avec le bouton uniquement)
+    form.addEventListener('change', function (e) {
+      if (e.target.name === 'image' && info) { info.hidden = !e.target.files.length; info.textContent = e.target.files.length ? '📷 Photo prête — appuie sur envoyer.' : ''; }
+    });
+    form.addEventListener('submit', function (e) {
+      if (!window.fetch || !window.FormData) return;            // sans JavaScript moderne : envoi classique
+      e.preventDefault();
+      if (form.dataset.envoi === '1') return;
+      var texte = zoneTexte.value.trim(), photo = form.querySelector('input[type=file]');
+      if (!texte && !(photo.files && photo.files.length)) return;
+      form.dataset.envoi = '1'; form.classList.add('formulaire-envoi');
+      var fd = new FormData(form); fd.append('apres', fil.getAttribute('data-dernier') || 0);
+      fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
+        .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
+        .then(function (d) {
+          if (!d.ok) { alert(d.erreur || 'Envoi impossible.'); return; }
+          zoneTexte.value = ''; grandir(); photo.value = ''; if (info) { info.hidden = true; }
+          ajouter(d.html, d.dernier); bas(true);
+        })
+        .catch(function () { alert('Message non envoyé. Recharge la page puis réessaie.'); })
+        .then(function () { delete form.dataset.envoi; form.classList.remove('formulaire-envoi'); zoneTexte.focus(); });
+    });
+  }
+
+  /* ---------- 7. Fil d'actualité : réactions sans recharger, réponses, note photo ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-reagir]');
+    if (b && !b.disabled && window.fetch && window.FormData) {
+      e.preventDefault();
+      var zone = b.closest('[data-post]');
+      var jeton = document.querySelector('input[name="csrf"]');
+      if (!jeton) return;
+      var fd = new FormData();
+      fd.append(jeton.name, jeton.value); fd.append('action', 'reagir'); fd.append('id', zone.getAttribute('data-post')); fd.append('type', b.getAttribute('data-reagir'));
+      b.classList.add('actif-attente');
+      fetch(location.href, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-fil', 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) return;
+          zone.querySelectorAll('[data-reagir]').forEach(function (x) {
+            var t = x.getAttribute('data-reagir'), n = d.compteurs[t] || 0;
+            x.querySelector('span').textContent = n || '';
+            x.classList.toggle('actif', d.moi === t);
+          });
+        }).catch(function () {}).then(function () { b.classList.remove('actif-attente'); });
+      return;
+    }
+    var r = e.target.closest && e.target.closest('[data-repondre]');
+    if (r) {
+      var f = document.getElementById('form-com'); if (!f) return;
+      document.getElementById('parent-id').value = r.getAttribute('data-repondre');
+      document.getElementById('repond-a').hidden = false;
+      f.querySelector('textarea').focus(); f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (e.target.id === 'annuler-rep') { document.getElementById('parent-id').value = '0'; document.getElementById('repond-a').hidden = true; }
+  });
+
+  function initialiser() {
+    initialiserChat();
+    // Messages de confirmation qui disparaissent seuls (les erreurs restent)
+    document.querySelectorAll('.alert-ok').forEach(function (m) {
+      if (m.dataset.auto) return; m.dataset.auto = '1';
+      setTimeout(function () { m.classList.add('alert-masque'); }, 6000);
+    });
+    // Recherche en direct : <input data-filtre="#id-du-tableau">  (filtre les lignes affichées)
+    document.querySelectorAll('input[data-filtre]').forEach(function (champ) {
+      if (champ.dataset.lie) return; champ.dataset.lie = '1';
+      champ.addEventListener('input', function () {
+        var cible = document.querySelector(champ.getAttribute('data-filtre'));
+        if (!cible) return;
+        var q = champ.value.trim().toLowerCase();
+        cible.querySelectorAll('tbody tr, [data-ligne]').forEach(function (l) {
+          l.style.display = !q || l.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+        });
+      });
+    });
+  }
+
+  barreFin();
+  initialiser();
+  racine.classList.add('js');
+})();

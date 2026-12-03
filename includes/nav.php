@@ -44,6 +44,8 @@ function nav_items(string $espace): array
         case 'etudiant':
             $g1 = 'Mon parcours'; $g2 = 'Vie universitaire'; $g3 = 'Mon compte';
             $deleg = $u ? delegation_de((int)$u['id']) : null;
+            require_once __DIR__ . '/messagerie.php';
+            $nb_msg = $u ? msg_non_lus((int)$u['id']) + msg_demandes_recues((int)$u['id']) : 0;
             return array_values(array_filter([
                 $deleg ? ni('etudiant/delegation.php', 'Délégué', 'users', ['mobile' => false, 'groupe' => 'Délégué de classe · ' . $deleg['code'] . ' ' . $deleg['niveau']]) : null,
                 ni('etudiant/accueil.php', 'Accueil', 'home', ['groupe' => $g1]),
@@ -51,10 +53,13 @@ function nav_items(string $espace): array
                 ni('etudiant/emploi.php', 'Emploi', 'calendar', ['groupe' => $g1]),
                 ni('etudiant/scanner.php', 'Pointer', 'qr', ['groupe' => $g1]),
                 ni('etudiant/presences.php', 'Présences', 'check-sq', ['mobile' => false, 'groupe' => $g1]),
-                ni('etudiant/scolarite.php', 'Scolarité', 'wallet', ['groupe' => $g2]),
+                ni('fil.php', 'Actualités', 'globe', ['groupe' => $g2]),
+                ni('etudiant/messages.php', 'Messages', 'chat', ['badge' => $nb_msg, 'groupe' => $g2]),
+                ni('etudiant/scolarite.php', 'Scolarité', 'wallet', ['mobile' => false, 'groupe' => $g2]),
                 ni('communiques.php', 'Annonces', 'bell', ['badge' => $non_lus, 'mobile' => false, 'groupe' => $g2]),
                 $contrib ? ni('contribuer.php', 'Proposer un contenu', 'camera', ['mobile' => false, 'groupe' => $g2]) : null,
                 ni('notifications.php', 'Notifications', 'inbox', ['mobile' => false, 'badge' => $notifs, 'groupe' => $g3]),
+                ni('ma_page.php', 'Ma page publique', 'user', ['mobile' => false, 'groupe' => $g3]),
                 ni('profil.php', 'Mon profil', 'user', ['mobile' => false, 'groupe' => $g3]),
                 ni('site/accueil.php', 'Site de l\'université', 'globe', ['mobile' => false, 'groupe' => $g3]),
             ]));
@@ -68,12 +73,14 @@ function nav_items(string $espace): array
                 ni('enseignant/presences.php', 'Présences', 'check-sq', ['groupe' => $g1]),
                 ni('enseignant/qr.php', 'Pointage QR', 'qr', ['mobile' => false, 'groupe' => $g1]),
                 ni('enseignant/scanner.php', 'Mon arrivée', 'camera', ['mobile' => false, 'groupe' => $g1]),
-                ni('communiques.php', 'Annonces', 'bell', ['badge' => $non_lus, 'mobile' => !$resp, 'groupe' => $g1]),
+                ni('fil.php', 'Actualités', 'globe', ['mobile' => !$resp, 'groupe' => $g1]),
+                ni('communiques.php', 'Annonces', 'bell', ['badge' => $non_lus, 'mobile' => false, 'groupe' => $g1]),
                 $resp ? ni('enseignant/filiere.php', 'Ma filière', 'layers', ['groupe' => $g2]) : null,
                 $resp ? ni('enseignant/surveillance.php', 'Surveillance', 'eye', ['mobile' => false, 'groupe' => $g2]) : null,
                 $resp ? ni('enseignant/rapports.php', 'Rapports délégués', 'chat', ['mobile' => false, 'badge' => nb_rapports_nouveaux($u), 'groupe' => $g2]) : null,
                 $contrib ? ni('contribuer.php', 'Proposer un contenu', 'camera', ['mobile' => false, 'groupe' => $g3]) : null,
                 ni('notifications.php', 'Notifications', 'inbox', ['mobile' => false, 'badge' => $notifs, 'groupe' => $g3]),
+                ni('ma_page.php', 'Ma page publique', 'user', ['mobile' => false, 'groupe' => $g3]),
                 ni('profil.php', 'Mon profil', 'user', ['mobile' => false, 'groupe' => $g3]),
                 ni('site/accueil.php', 'Site de l\'université', 'globe', ['mobile' => false, 'groupe' => $g3]),
             ]));
@@ -100,6 +107,8 @@ function nav_items(string $espace): array
                 ni('admin/filieres.php', 'Filières', 'layers', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/nominations.php', 'Nominations', 'shield-check', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/rapports.php', 'Rapports délégués', 'chat', ['mobile' => false, 'badge' => nb_rapports_nouveaux($u ?? ['role' => 'admin']), 'groupe' => $g2]),
+                ni('admin/signalements.php', 'Messages signalés', 'alert', ['mobile' => false, 'groupe' => $g2]),
+                ni('admin/fil.php', 'Modération du fil', 'alert', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/cours.php', 'Cours', 'book', ['mobile' => false, 'groupe' => $g3]),
                 ni('admin/emploi.php', 'Emploi du temps', 'calendar', ['mobile' => false, 'groupe' => $g3]),
                 ni('admin/notes.php', 'Notes', 'check', ['mobile' => false, 'groupe' => $g3]),
@@ -134,7 +143,8 @@ function nav_items(string $espace): array
 function nav_actif(array $item): bool
 {
     $script = $_SERVER['SCRIPT_NAME'] ?? '';
-    return substr($script, -strlen($item['href'])) === $item['href'];
+    $h = $item['href'];
+    return $script === '/' . $h || (substr($script, -strlen($h) - 1) === '/' . $h);
 }
 
 /**

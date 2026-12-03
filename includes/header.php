@@ -16,6 +16,7 @@ $items = in_array($espace, ['auth'], true) ? [] : nav_items($espace);
 $nom_univ = param('nom_universite', APP_NAME);
 $sigle = param('sigle', APP_NAME);
 $css_v = @filemtime(__DIR__ . '/../assets/style.css') ?: 1;
+$js_v = @filemtime(__DIR__ . '/../assets/app.js') ?: 1;
 $logo = logo_html();
 ?><!DOCTYPE html>
 <html lang="fr">
@@ -29,6 +30,7 @@ $logo = logo_html();
   <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/fontawesome.min.css')) ?>">
   <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/solid.min.css')) ?>">
   <link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>?v=<?= (int)$css_v ?>">
+  <script src="<?= e(url('assets/app.js')) ?>?v=<?= (int)$js_v ?>" defer></script>
   <?php if ($espace === 'site' || $espace === 'auth') echo style_couleur(); ?>
   <?php if (!empty($GLOBALS['refresh_secondes'])): ?><meta http-equiv="refresh" content="<?= (int)$GLOBALS['refresh_secondes'] ?>"><?php endif; ?>
   <meta name="robots" content="<?= $espace === 'site' ? 'index,follow' : 'noindex,nofollow' ?>">

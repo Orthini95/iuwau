@@ -85,17 +85,18 @@ function restriction_scolarite(PDO $pdo, array $u, string $rubrique): ?array
 {
     if ($u['role'] !== 'etudiant' || !isset(RUBRIQUES_RESTREINTES[$rubrique])) return null;
     $k = (int)param('restr_' . $rubrique);
-    if ($k <= 0) return null;
+    $montant_fixe = max(0, (int)param('montant_' . $rubrique));   // somme en FCFA (prioritaire sur la tranche)
+    if ($k <= 0 && $montant_fixe <= 0) return null;
     $st = $pdo->prepare('SELECT id, acces_libre_jusqu FROM etudiants WHERE user_id = ?');
     $st->execute([$u['id']]);
     $e = $st->fetch();
     if (!$e) return null;
     if (!empty($e['acces_libre_jusqu']) && $e['acces_libre_jusqu'] >= date('Y-m-d')) return null;
     $sit = situation_scolarite($pdo, (int)$e['id']);
-    $requis = montant_requis($sit, $k);
+    $requis = $montant_fixe > 0 ? ($sit['du'] > 0 ? min($montant_fixe, (int)$sit['du']) : $montant_fixe) : montant_requis($sit, $k);
     if ($sit['paye'] >= $requis) return null;
     $tranche = null;
-    foreach ($sit['tranches'] as $t) if ($t['numero'] <= $k && !$t['soldee']) { $tranche = $t; break; }
+    foreach ($sit['tranches'] as $t) if (!$t['soldee'] && ($montant_fixe > 0 || $t['numero'] <= $k)) { $tranche = $t; break; }
     return ['rubrique' => RUBRIQUES_RESTREINTES[$rubrique], 'requis' => $requis, 'paye' => $sit['paye'], 'manque' => $requis - $sit['paye'],
             'tranche' => $tranche, 'k' => $k];
 }

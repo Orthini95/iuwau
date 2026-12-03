@@ -17,8 +17,8 @@ function envoyer_en_tetes_securite(): void
 {
     if (headers_sent()) return;
     header_remove('X-Powered-By');
-    // Aucune page n'a besoin de JavaScript : on l'interdit totalement (même en cas de faille XSS).
-    header("Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    // JavaScript : seulement notre propre fichier assets/app.js (aucun script en ligne, aucun script externe).
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
          . "font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');

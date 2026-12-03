@@ -3,8 +3,6 @@ require_once __DIR__ . '/../includes/auth.php';
 $pdo = db();
 $compte = fn(string $sql) => (int)$pdo->query($sql)->fetchColumn();
 $nb_fil = $compte('SELECT COUNT(*) FROM filieres');
-$nb_etu = $compte("SELECT COUNT(*) FROM etudiants e JOIN users u ON u.id = e.user_id WHERE u.statut = 'actif'");
-$nb_ens = $compte("SELECT COUNT(*) FROM enseignants t JOIN users u ON u.id = t.user_id WHERE u.statut = 'actif'");
 $nb_cours = $compte('SELECT COUNT(*) FROM cours');
 $filieres = $pdo->query('SELECT * FROM filieres ORDER BY code LIMIT 6')->fetchAll();
 $exploits = $pdo->query('SELECT * FROM exploits ORDER BY annee DESC, id DESC LIMIT 3')->fetchAll();
@@ -37,8 +35,6 @@ require __DIR__ . '/../includes/header.php';
 <?php if (param_bool('afficher_stats')): ?><div class="wrap stats-band">
   <div class="grid stagger">
     <div class="stat"><span class="ic"><?= icon('layers') ?></span><div><div class="n"><?= $nb_fil ?></div><div class="l">Filières</div></div></div>
-    <div class="stat"><span class="ic"><?= icon('cap') ?></span><div><div class="n"><?= $nb_etu ?></div><div class="l">Étudiants inscrits</div></div></div>
-    <div class="stat"><span class="ic"><?= icon('briefcase') ?></span><div><div class="n"><?= $nb_ens ?></div><div class="l">Enseignants</div></div></div>
     <div class="stat"><span class="ic"><?= icon('book') ?></span><div><div class="n"><?= $nb_cours ?></div><div class="l">Cours dispensés</div></div></div>
   </div>
 </div><?php endif; ?>

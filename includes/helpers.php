@@ -21,6 +21,9 @@ function url(string $chemin = ''): string
 /** Redirige vers une page puis arrête le script. */
 function redirect(string $chemin): never
 {
+    // On enregistre la session AVANT d'envoyer la redirection : la page suivante la retrouvera à coup sûr
+    // (important avec une base distante, où l'écriture prend du temps).
+    if (session_status() === PHP_SESSION_ACTIVE) { try { session_write_close(); } catch (Throwable $e) {} }
     header('Location: ' . url($chemin));
     exit;
 }
@@ -96,8 +99,25 @@ function csrf_verifier(): void
         $envoye = $_POST['csrf'] ?? '';
         $attendu = $_SESSION['csrf'] ?? '';
         if (!is_string($envoye) || !is_string($attendu) || $attendu === '' || !hash_equals($attendu, $envoye)) {
+            // On note POURQUOI (dans le journal d'audit) pour pouvoir corriger la vraie cause
+            $cause = !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 ? 'formulaire_vide_fichier_trop_lourd'
+                   : (empty($_COOKIE[session_name()]) ? 'cookie_absent'
+                   : ($attendu === '' ? 'session_vide_cote_serveur' : 'jeton_different'));
+            journaliser('erreur_419', $cause . ' | ' . basename($_SERVER['SCRIPT_NAME'] ?? '') . ' | ' . mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 120));
+            $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
+            $retour = (parse_url($ref, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '') && $ref !== '') ? $ref : url('index.php');
             http_response_code(419);
-            exit('Session expirée ou requête invalide. Retourne en arrière, recharge la page et réessaie.');
+            header('Content-Type: text/html; charset=utf-8');
+            header('Cache-Control: no-store');
+            exit('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+               . '<title>Session expirée</title><body style="font-family:system-ui,sans-serif;background:#f3f6fc;margin:0;padding:24px;color:#0f172a">'
+               . '<div style="max-width:440px;margin:8vh auto;background:#fff;border-radius:18px;padding:26px;box-shadow:0 8px 28px rgba(18,41,95,.12)">'
+               . '<h1 style="font-size:1.3rem;margin:0 0 10px">⏱ Session expirée</h1>'
+               . '<p style="line-height:1.55;margin:0 0 16px">Ta page est restée ouverte trop longtemps ou la connexion a été coupée. Rien n\'a été enregistré. '
+               . 'Recharge la page puis recommence.</p>'
+               . '<a href="' . htmlspecialchars($retour, ENT_QUOTES) . '" style="display:inline-block;background:#2f6bff;color:#fff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:12px">Recommencer</a> '
+               . '<a href="' . htmlspecialchars(url('index.php'), ENT_QUOTES) . '" style="display:inline-block;margin-left:8px;color:#1d3f9c;font-weight:600">Accueil</a>'
+               . '</div></body></html>');
         }
     }
 }
