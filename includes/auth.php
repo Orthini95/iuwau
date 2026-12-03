@@ -42,6 +42,7 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
+    ini_set('session.gc_maxlifetime', (string)(180 * 86400));   // étudiants : connexion gardée jusqu'à 180 jours (comme Facebook)
     if (defined('SESSIONS_DB') && SESSIONS_DB) {   // sessions en base (Vercel, plusieurs serveurs…)
         require_once __DIR__ . '/session_db.php';
         session_set_save_handler(new SessionBase(), true);
@@ -65,18 +66,38 @@ function fermer_session(): void
     session_destroy();
 }
 
-/** Contrôles de session à chaque requête : inactivité, durée maximale, appareil. */
+/** Durée de la connexion mémorisée des étudiants (secondes) : ils restent connectés sur le même navigateur. */
+const CONNEXION_ETUDIANT = 180 * 86400;
+
+/** Cookie « rester connecté » (étudiants) : renouvelé à chaque visite, supprimé seulement par la déconnexion. */
+function cookie_persistant(): void
+{
+    if (headers_sent() || session_status() !== PHP_SESSION_ACTIVE) return;
+    setcookie(session_name(), session_id(), ['expires' => time() + CONNEXION_ETUDIANT, 'path' => '/', 'secure' => est_https(), 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+/**
+ * Contrôles de session à chaque requête.
+ *  - Étudiants : connexion mémorisée (comme Facebook), jusqu'à la déconnexion volontaire ; aucun délai d'inactivité.
+ *  - Autres rôles (admin, secrétariat, enseignants) : aucun délai d'inactivité, mais reconnexion obligatoire après 24 h
+ *    et lien à l'appareil (navigateur) pour limiter le vol de session.
+ */
 function controler_session(): void
 {
     if (empty($_SESSION['user'])) return;
     $maintenant = time();
-    $duree = max(5, (int)param('session_duree')) * 60;
+    $etudiant = ($_SESSION['user']['role'] ?? '') === 'etudiant';
+    if ($etudiant) {
+        cookie_persistant();
+        if ($maintenant - (int)($_SESSION['activite'] ?? 0) >= 60) $_SESSION['activite'] = $maintenant;
+        if ($maintenant - (int)($_SESSION['presence_t'] ?? 0) >= 60) { require_once __DIR__ . '/messagerie.php'; presence_maj((int)$_SESSION['user']['id']); }   // « en ligne » pour la messagerie
+        return;
+    }
     $ua = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
-    $expire = ($maintenant - ($_SESSION['activite'] ?? $maintenant)) > $duree
-           || ($maintenant - ($_SESSION['debut'] ?? $maintenant)) > 12 * 3600;
-    if ($expire || !hash_equals($_SESSION['ua'] ?? $ua, $ua)) {
-        $motif = $expire ? 'Tu as été déconnecté(e) après une période d\'inactivité.' : 'Session invalide : reconnecte-toi.';
-        journaliser($expire ? 'session_expiree' : 'session_invalide', '', $_SESSION['user']['id'] ?? null);
+    $trop_long = ($maintenant - ($_SESSION['debut'] ?? $maintenant)) > 24 * 3600;
+    if ($trop_long || !hash_equals($_SESSION['ua'] ?? $ua, $ua)) {
+        $motif = $trop_long ? 'Ta session a duré plus de 24 h : reconnecte-toi.' : 'Session invalide : reconnecte-toi.';
+        journaliser($trop_long ? 'session_expiree' : 'session_invalide', $trop_long ? ('connecté depuis ' . round(($maintenant - ($_SESSION['debut'] ?? $maintenant)) / 3600) . ' h') : 'appareil différent', $_SESSION['user']['id'] ?? null);
         fermer_session();
         session_start();
         flash('err', $motif);
@@ -124,6 +145,7 @@ function ouvrir_session(array $u): void
     $_SESSION['ua'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
     $_SESSION['debut'] = $_SESSION['activite'] = time();
     unset($_SESSION['csrf']);
+    if ($u['role'] === 'etudiant') cookie_persistant();
 }
 
 /** Page d'accueil de chaque espace. */

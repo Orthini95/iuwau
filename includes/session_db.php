@@ -39,8 +39,8 @@ class SessionBase implements SessionHandlerInterface
 
     public function read(string $id): string|false
     {
-        // Durée de vie fixe : ne dépend pas du réglage PHP du serveur
-        $st = $this->requete('SELECT donnees, maj FROM sessions WHERE id = ? AND maj > ?', [$id, time() - 86400]);
+        // Durée de vie fixe (180 j) : les étudiants restent connectés ; les autres rôles sont limités à 24 h par controler_session()
+        $st = $this->requete('SELECT donnees, maj FROM sessions WHERE id = ? AND maj > ?', [$id, time() - 180 * 86400]);
         $l = $st->fetch(PDO::FETCH_NUM);
         $this->lu = $l ? (string)$l[0] : '';
         $this->lu_a = $l ? (int)$l[1] : 0;
@@ -63,7 +63,7 @@ class SessionBase implements SessionHandlerInterface
 
     public function gc(int $max_lifetime): int|false
     {
-        $st = $this->requete('DELETE FROM sessions WHERE maj < ?', [time() - 86400]);
+        $st = $this->requete('DELETE FROM sessions WHERE maj < ?', [time() - 180 * 86400]);
         return $st->rowCount();
     }
 }

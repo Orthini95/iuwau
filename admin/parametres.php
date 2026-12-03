@@ -38,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Contrôles de cohérence
         if (isset($valeurs['poids_cc']) && (int)$valeurs['poids_cc'] > 100) throw new RuntimeException('Le poids du contrôle continu ne peut pas dépasser 100 %.');
         if (isset($valeurs['note_passage']) && (int)$valeurs['note_passage'] > 20) throw new RuntimeException('La note de passage est sur 20.');
-        if (isset($valeurs['session_duree'])) $valeurs['session_duree'] = (string)max(5, min(480, (int)$valeurs['session_duree']));
         if (isset($valeurs['tentatives_max'])) $valeurs['tentatives_max'] = (string)max(3, min(20, (int)$valeurs['tentatives_max']));
         if (isset($valeurs['blocage_minutes'])) $valeurs['blocage_minutes'] = (string)max(1, min(1440, (int)$valeurs['blocage_minutes']));
         if (isset($valeurs['mdp_longueur_min'])) $valeurs['mdp_longueur_min'] = (string)max(6, min(40, (int)$valeurs['mdp_longueur_min']));

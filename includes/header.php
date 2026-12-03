@@ -27,8 +27,7 @@ $logo = logo_html();
   <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/favicon.svg')) ?>">
   <title><?= e(($titre_page ?? '') !== '' ? $titre_page . ' — ' . $sigle : $nom_univ) ?></title>
   <link rel="preload" href="<?= e(url('assets/fonts/poppins-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/fontawesome.min.css')) ?>">
-  <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/solid.min.css')) ?>">
+  <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/iuwau-icons.css')) ?>?v=2">
   <link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>?v=<?= (int)$css_v ?>">
   <script src="<?= e(url('assets/app.js')) ?>?v=<?= (int)$js_v ?>" defer></script>
   <?php if ($espace === 'site' || $espace === 'auth') echo style_couleur(); ?>

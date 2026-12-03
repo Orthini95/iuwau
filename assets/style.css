@@ -679,3 +679,116 @@ body{font-size:clamp(13.5px,3.7vw,15px)}
 .ma-ligne>div{flex:1 1 220px}.ma-ligne select{flex:0 0 auto;width:auto;min-width:140px}
 @media (max-width:480px){.membre-infos{grid-template-columns:1fr}.membre-infos dt{margin-top:6px}}
 .fil-av,.fil-av *{text-decoration:none}.avatar{text-decoration:none}
+
+/* ===== Messagerie façon Messenger Lite (v4.9c) ===== */
+.msgr{max-width:640px;margin:0 auto}
+.msgr-recherche{position:relative;margin-bottom:10px}
+.msgr-recherche .ic,.msgr-recherche svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.msgr-recherche input{width:100%;border-radius:99px;padding:11px 16px 11px 42px;background:#fff;border:1.5px solid var(--line)}
+.msgr-onglets{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.msgr-onglets a{flex:1;text-align:center;padding:9px 12px;border-radius:99px;font-weight:600;font-size:.88rem;color:var(--muted);text-decoration:none;white-space:nowrap;background:#fff;border:1.5px solid var(--line)}
+.msgr-onglets a.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.msgr-onglets .badge{margin-left:4px}
+.msgr-bande{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.msgr-ami{margin:0;flex:none}
+.msgr-ami button{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;font:inherit;font-size:.72rem;color:var(--text);cursor:pointer;width:62px}
+.msgr-ami .avatar{width:54px;height:54px;font-size:1.05rem;box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--primary-2)}
+.msgr-ami span:last-child{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msgr-liste{background:#fff;border-radius:var(--radius);border:1px solid var(--line);overflow:hidden}
+.msgr-conv{display:flex;align-items:center;gap:12px;padding:12px 14px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line);transition:background .15s}
+.msgr-conv:last-child{border-bottom:0}
+a.msgr-conv:active,a.msgr-conv:hover{background:var(--bg)}
+.msgr-conv .avatar{width:50px;height:50px;font-size:1rem;flex:none}
+.msgr-texte{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.msgr-texte b{font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msgr-texte small{color:var(--muted);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msgr-conv.nonlu .msgr-texte b,.msgr-conv.nonlu .msgr-texte small{color:var(--text);font-weight:700}
+.msgr-droite{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none;font-size:.72rem;color:var(--muted)}
+.msgr-point{font-style:normal;background:var(--primary-2);color:#fff;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:.7rem;font-weight:700;padding:0 6px}
+.msgr-titre{margin:16px 4px 8px;font-size:.95rem;color:var(--muted)}
+.msgr-vide{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 20px;text-align:center;color:var(--muted)}
+.msgr-vide svg{width:38px;height:38px;opacity:.5}
+.msgr-groupe{margin-top:14px;padding:14px}.msgr-groupe summary{cursor:pointer;font-weight:700;color:var(--primary);list-style:none}
+.msgr-groupe summary::-webkit-details-marker{display:none}
+.msgr-conv .msg-btns .btn{white-space:nowrap}
+@media (max-width:640px){
+  /* La discussion occupe tout l'écran, comme Messenger */
+  .chat{border-radius:0;border-left:0;border-right:0;box-shadow:none;margin:-14px -14px 0;height:calc(100vh - 62px);height:calc(100dvh - 62px)}
+  .chat-tete{position:sticky;top:0;background:#fff;z-index:2}
+  .bulle{max-width:86%}
+}
+.msgr-loupe{position:absolute;left:14px;top:0;bottom:0;display:flex;align-items:center;color:var(--muted);pointer-events:none}
+.msgr-loupe svg{position:static;transform:none;width:18px;height:18px}
+.msgr-recherche input{height:44px}
+
+/* ===== Actualités et profils plus vivants (v4.9c) ===== */
+.fil-layout{display:grid;grid-template-columns:1fr;gap:0 24px;max-width:1040px;margin:0 auto}
+.fil-layout .fil-col{max-width:none;margin:0;min-width:0}
+.fil-aside{display:none}
+@media (min-width:980px){.fil-layout{grid-template-columns:minmax(0,640px) 340px;justify-content:center}.fil-aside{display:block;position:sticky;top:84px;align-self:start}.fil-sugg-mobile{display:none}}
+.fil-compose{padding:14px 16px;border-top:3px solid var(--primary-2)}
+.fil-compose textarea{background:var(--bg);border:1.5px solid transparent}
+.fil-compose textarea:focus{background:#fff;border-color:var(--primary-2)}
+.fil-post{transition:box-shadow .2s}
+.fil-texte{font-size:1rem;line-height:1.5}
+.fil-gros{font-size:1.25rem;line-height:1.4;font-weight:600}
+.fil-img{width:calc(100% + 32px);margin:8px -16px;border-radius:0;max-height:520px}
+.fil-tete .avatar{width:44px;height:44px}
+.fil-sugg h2,.fil-annonces h2{font-size:1rem;margin:0 0 10px}
+.fil-sugg-bande{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.fil-sugg-item{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:inherit;flex:none;width:92px;padding:12px 6px;border:1px solid var(--line);border-radius:14px;text-align:center;background:var(--bg)}
+.fil-sugg-item .avatar{width:52px;height:52px}
+.fil-sugg-item>span:last-child{display:flex;flex-direction:column;line-height:1.2;max-width:100%}
+.fil-sugg-item small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fil-sugg-liste .fil-sugg-item{flex-direction:row;width:auto;text-align:left;border:0;background:none;padding:8px 0;gap:10px}
+.fil-sugg-liste .fil-sugg-item .avatar{width:40px;height:40px}
+.fil-annonce{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.fil-annonce small{color:var(--muted)}
+.fil-moi{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;padding:14px 16px;margin-bottom:14px}
+.fil-moi>span:last-child{display:flex;flex-direction:column}.fil-moi small{color:var(--muted)}
+.fil-moi .avatar{width:52px;height:52px}
+.fil-raccourci{display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:600;color:var(--primary);text-decoration:none}
+.fil-aside .card{margin-bottom:14px}
+/* Profil */
+.membre-carte{padding:0;overflow:hidden}
+.membre-couverture{height:120px;background:linear-gradient(135deg,var(--primary) 0%,var(--primary-2) 55%,#ff9a3c 130%)}
+.membre-corps{padding:0 18px 12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
+.avatar-profil{width:92px;height:92px;font-size:1.8rem;margin-top:-46px;border:4px solid #fff;box-shadow:0 4px 14px rgba(15,23,42,.18);flex:none}
+.membre-nom{flex:1 1 180px;min-width:0}
+.membre-nom h2{margin:0;font-size:1.3rem}.membre-nom p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.membre-chiffres{display:flex;gap:22px;width:100%}
+.membre-chiffres div{display:flex;flex-direction:column;line-height:1.15}.membre-chiffres b{font-size:1.15rem}.membre-chiffres span{font-size:.78rem;color:var(--muted)}
+.membre-actions{width:100%;display:flex;gap:8px}.membre-actions .btn{flex:1;justify-content:center}
+.membre-onglets{margin:0;padding:8px 12px 12px;border-top:1px solid var(--line)}
+.membre-bio{font-size:1rem;line-height:1.5}
+.membre-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:var(--radius);overflow:hidden}
+.membre-grille img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+@media (min-width:600px){.membre-chiffres,.membre-actions{width:auto}.membre-actions{margin-left:auto}}
+
+/* ===== Coches de lecture, présence en ligne, notes (v4.9d) ===== */
+.coches{font-size:.72rem;letter-spacing:-3px;margin-left:2px;font-weight:700;opacity:.85}
+.coches.c2{color:#4fc3f7;opacity:1;text-shadow:0 0 1px rgba(0,0,0,.25)}
+.moi .coches.c0,.moi .coches.c1{color:rgba(255,255,255,.75)}
+.av-pres{position:relative;display:inline-flex;flex:none}
+.av-pres.on::after{content:"";position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2.5px solid #fff;box-sizing:border-box}
+.chat-presence.on{color:#16a34a!important;font-weight:600}
+.msgr-bande{align-items:flex-start;padding-top:22px}
+.msgr-ami{position:relative}
+.msgr-ami button{position:relative}
+.note-bulle{position:absolute;top:-20px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px 8px;font-size:.66rem;line-height:1.2;color:var(--text);max-width:84px;width:max-content;box-shadow:0 2px 6px rgba(15,23,42,.1);z-index:1;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;word-break:break-word}
+.note-bulle::after{content:"";position:absolute;bottom:-5px;left:50%;margin-left:-5px;width:8px;height:8px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.note-moi{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.72rem;position:relative;cursor:pointer}
+.note-moi summary{list-style:none;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;position:relative}
+.note-moi summary::-webkit-details-marker{display:none}
+.note-moi .avatar{width:54px;height:54px;font-size:1.05rem;opacity:.9}
+.note-plus{position:absolute;right:2px;bottom:18px;width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:.7rem;border:2px solid #fff}
+.note-form{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:60;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(15,23,42,.35);padding:16px;width:min(92vw,340px)}
+.note-form input{width:100%;margin:8px 0}
+.note-form .msg-btns{justify-content:flex-end}
+.note-moi[open]::before{content:"";position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:59}
+.msgr-section{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 8px}
+.msgr-section h3{margin:0;font-size:.95rem;color:var(--muted)}
+.moi .coches.c2{color:#67e8f9;text-shadow:none}
+.av-pres>.avatar{display:inline-grid;place-items:center}
+.note-moi>summary>span:last-child{white-space:nowrap}
+.note-form{left:0;right:0;margin:0 auto;transform:none;box-sizing:border-box}

@@ -17,6 +17,7 @@
   'use strict';
 
   var racine = document.documentElement;
+  var RACINE = (document.currentScript && document.currentScript.src ? document.currentScript.src : location.href).replace(/assets\/app\.js.*$/, '');
   var prefereMoinsDeMouvement = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var economieData = navigator.connection && navigator.connection.saveData;
 
@@ -264,6 +265,14 @@
       }
       return neuf;
     }
+    function majLive(d) {
+      if (d.etats) Object.keys(d.etats).forEach(function (id) {
+        var c = fil.querySelector('[data-mid="' + id + '"] [data-coches]'); if (!c) return;
+        var e = d.etats[id]; c.className = 'coches c' + e; c.textContent = e ? '✓✓' : '✓'; c.title = ['Envoyé', 'Reçu', 'Lu'][e];
+      });
+      var p = zone.querySelector('.chat-presence');
+      if (p && d.presence) { p.textContent = d.presence; p.classList.toggle('on', d.presence === 'en ligne'); var av = zone.querySelector('.av-pres'); if (av) av.classList.toggle('on', d.presence === 'en ligne'); }
+    }
     function actualiser() {
       clearTimeout(minuteurChat);
       if (!document.body.contains(fil)) return;
@@ -271,7 +280,7 @@
       enCours = true;
       fetch(base + '&json=1&apres=' + encodeURIComponent(fil.getAttribute('data-dernier') || 0), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (d) { var haut = fil.scrollHeight; if (ajouter(d.html, d.dernier)) bas(false); })
+        .then(function (d) { if (ajouter(d.html, d.dernier)) bas(false); majLive(d); })
         .catch(function () {})
         .then(function () { enCours = false; minuteurChat = setTimeout(actualiser, 3500); });
     }
@@ -309,7 +318,7 @@
         .then(function (d) {
           if (!d.ok) { alert(d.erreur || 'Envoi impossible.'); return; }
           zoneTexte.value = ''; grandir(); photo.value = ''; if (info) { info.hidden = true; }
-          ajouter(d.html, d.dernier); bas(true);
+          ajouter(d.html, d.dernier); majLive(d); bas(true);
         })
         .catch(function () { alert('Message non envoyé. Recharge la page puis réessaie.'); })
         .then(function () { delete form.dataset.envoi; form.classList.remove('formulaire-envoi'); zoneTexte.focus(); });
@@ -349,8 +358,34 @@
     if (e.target.id === 'annuler-rep') { document.getElementById('parent-id').value = '0'; document.getElementById('repond-a').hidden = true; }
   });
 
+  /* ---------- 9. Liste des messages : se met à jour toute seule (invitations, non-lus, présence) ---------- */
+  var minuteurListe = null;
+  function initialiserListe() {
+    clearTimeout(minuteurListe);
+    var zone = document.querySelector('[data-auto-liste]');
+    if (!zone) return;
+    function tour() {
+      if (!document.body.contains(zone)) return;
+      var actif = document.activeElement, occupe = actif && (actif.tagName === 'INPUT' || actif.tagName === 'TEXTAREA') || zone.querySelector('details[open]');
+      if (document.hidden || occupe || navigationEnCours === -1) { minuteurListe = setTimeout(tour, 8000); return; }
+      fetch(location.href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-nav', 'Accept': 'text/html' } })
+        .then(function (r) { if (!r.ok || r.redirected) throw new Error('x'); return r.text(); })
+        .then(function (t) {
+          var doc = new DOMParser().parseFromString(t, 'text/html');
+          var neuve = doc.querySelector('[data-auto-liste]');
+          if (neuve && document.body.contains(zone) && !(document.activeElement && document.activeElement.tagName === 'INPUT') && !zone.querySelector('details[open]')) {
+            zone.querySelectorAll('.msgr-bande, .msgr-section, .msgr-liste').forEach(function (n) { n.remove(); });
+            var fin = zone.querySelector('.msgr-groupe');
+            Array.prototype.forEach.call(neuve.children, function (n) { if (n.matches('.msgr-bande, .msgr-section, .msgr-liste')) zone.insertBefore(n, fin); });
+          }
+        }).catch(function () {}).then(function () { minuteurListe = setTimeout(tour, 10000); });
+    }
+    minuteurListe = setTimeout(tour, 10000);
+  }
+
   function initialiser() {
     initialiserChat();
+    initialiserListe();
     // Messages de confirmation qui disparaissent seuls (les erreurs restent)
     document.querySelectorAll('.alert-ok').forEach(function (m) {
       if (m.dataset.auto) return; m.dataset.auto = '1';
@@ -369,6 +404,20 @@
       });
     });
   }
+
+  /* ---------- 8. « Je suis toujours là » : évite la déconnexion pendant qu'on travaille ---------- */
+  var derniereAction = Date.now(), dernierPing = Date.now();
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, function () { derniereAction = Date.now(); }, { passive: true });
+  });
+  setInterval(function () {
+    var maintenant = Date.now();
+    // actif depuis le dernier ping, et dernier ping vieux de 4 min
+    if (document.getElementById('barre-chargement') && derniereAction > dernierPing && maintenant - dernierPing > 240000 && !document.hidden) {
+      dernierPing = maintenant;
+      fetch(RACINE + 'ping.php', { credentials: 'same-origin' }).catch(function () {});
+    }
+  }, 60000);
 
   barreFin();
   initialiser();

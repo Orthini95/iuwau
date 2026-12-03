@@ -20,6 +20,7 @@ function msg_bulle(array $m, int $moi, bool $groupe): string
     if ($m['image']) $h .= '<a href="' . e(url('fichier_message.php?id=' . (int)$m['id'])) . '" data-dur><img class="bulle-img" loading="lazy" src="' . e(url('fichier_message.php?id=' . (int)$m['id'])) . '" alt="Photo envoyée"></a>';
     if ($m['texte'] !== null && $m['texte'] !== '') $h .= '<span class="bulle-texte">' . nl2br(e($m['texte'])) . '</span>';
     $h .= '<span class="bulle-meta">' . e(msg_heure($m['cree_le']));
+    if ($mien) { $et = msg_etat($m); $h .= ' <span class="coches c' . $et . '" data-coches title="' . ['Envoyé', 'Reçu', 'Lu'][$et] . '">' . ($et ? '✓✓' : '✓') . '</span>'; }
     if (!$mien) $h .= ' · <button class="bulle-signaler" type="button" data-signaler="' . (int)$m['id'] . '" title="Signaler ce message">Signaler</button>';
     return $h . '</span></div></div>';
 }
@@ -27,7 +28,7 @@ function msg_bulle(array $m, int $moi, bool $groupe): string
 /** Messages après $apres, avec nom de l'auteur ; marque la discussion comme lue. */
 function msg_nouveaux(int $cid, int $moi, int $apres): array
 {
-    $st = db()->prepare('SELECT m.*, u.prenom, u.nom FROM messages_prives m JOIN users u ON u.id = m.auteur_id WHERE m.conversation_id = ? AND m.id > ? ORDER BY m.id ASC LIMIT 100');
+    $st = db()->prepare('SELECT m.*, u.prenom, u.nom, ' . MSG_SQL_ETAT . ' FROM messages_prives m JOIN users u ON u.id = m.auteur_id WHERE m.conversation_id = ? AND m.id > ? ORDER BY m.id ASC LIMIT 100');
     $st->execute([$cid, $apres]);
     $r = $st->fetchAll();
     if ($r) db()->prepare('UPDATE conversation_membres SET lu_jusqua = GREATEST(lu_jusqua, ?) WHERE conversation_id = ? AND user_id = ?')->execute([(int)end($r)['id'], $cid, $moi]);
@@ -42,12 +43,29 @@ function msg_json(array $d): never
     exit;
 }
 
+/** État des coches de mes derniers messages + présence de l'interlocuteur (discussion à deux). */
+function msg_live(int $cid, int $moi, bool $groupe): array
+{
+    $st = db()->prepare('SELECT m.id, ' . MSG_SQL_ETAT . ' FROM messages_prives m WHERE m.conversation_id = ? AND m.auteur_id = ? ORDER BY m.id DESC LIMIT 40');
+    $st->execute([$cid, $moi]);
+    $etats = [];
+    foreach ($st->fetchAll() as $x) $etats[(int)$x['id']] = msg_etat($x);
+    $pres = null;
+    if (!$groupe) {
+        $o = db()->prepare('SELECT user_id FROM conversation_membres WHERE conversation_id = ? AND user_id <> ?');
+        $o->execute([$cid, $moi]);
+        if ($oid = (int)$o->fetchColumn()) $pres = msg_presence_libelle(presence_de([$oid])[$oid] ?? null);
+    }
+    return ['etats' => (object)$etats, 'presence' => $pres];
+}
+
 // ----- Interrogation en direct (GET ?json=1&apres=ID) -----
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && get_str('json') === '1') {
     $nouveaux = msg_nouveaux($cid, $moi, (int)get_str('apres'));
     $h = ''; $dernier = (int)get_str('apres');
     foreach ($nouveaux as $m) { $h .= msg_bulle($m, $moi, $groupe); $dernier = (int)$m['id']; }
-    msg_json(['html' => $h, 'dernier' => $dernier]);
+    presence_maj($moi, 15);
+    msg_json(['html' => $h, 'dernier' => $dernier] + msg_live($cid, $moi, $groupe));
 }
 
 // ----- Actions -----
@@ -80,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $nouveaux = msg_nouveaux($cid, $moi, (int)post('apres'));
                 $h = ''; $dernier = (int)post('apres');
                 foreach ($nouveaux as $m) { $h .= msg_bulle($m, $moi, $groupe); $dernier = (int)$m['id']; }
-                msg_json(['ok' => true, 'html' => $h, 'dernier' => $dernier]);
+                msg_json(['ok' => true, 'html' => $h, 'dernier' => $dernier] + msg_live($cid, $moi, $groupe));
             }
         } elseif ($action === 'signaler') {
             $mid = (int)post('mid');
@@ -119,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ----- Affichage -----
-$derniers = $pdo->prepare('SELECT * FROM (SELECT m.*, u.prenom, u.nom FROM messages_prives m JOIN users u ON u.id = m.auteur_id WHERE m.conversation_id = ? ORDER BY m.id DESC LIMIT 60) t ORDER BY id ASC');
+$derniers = $pdo->prepare('SELECT * FROM (SELECT m.*, u.prenom, u.nom, ' . MSG_SQL_ETAT . ' FROM messages_prives m JOIN users u ON u.id = m.auteur_id WHERE m.conversation_id = ? ORDER BY m.id DESC LIMIT 60) t ORDER BY id ASC');
 $derniers->execute([$cid]);
 $msgs = $derniers->fetchAll();
 $dernier = $msgs ? (int)end($msgs)['id'] : 0;
@@ -133,15 +151,17 @@ foreach ($membres as $m) if ((int)$m['id'] !== $moi) $autre = $m;
 $titre = msg_titre($c, $moi, $autre);
 $peut_ecrire = $groupe || ($autre && msg_relation($moi, (int)$autre['id']) === 'amis');
 
+presence_maj($moi, 15);
 $titre_page = $titre;
 require __DIR__ . '/../includes/header.php';
 ?>
-<style>.bottom-nav{display:none}.main{padding-bottom:12px}</style>
+<style>.bottom-nav{display:none}.main{padding-bottom:0}.page-head{display:none}</style>
 <div class="chat" data-chat="<?= (int)$cid ?>" data-url="<?= e(url('etudiant/discussion.php?id=' . $cid)) ?>">
   <div class="chat-tete">
     <a class="btn btn-sm btn-light" href="<?= e(url('etudiant/messages.php')) ?>" aria-label="Retour"><?= icon('chevron-l') ?></a>
-    <?php if ($groupe): ?><span class="avatar avatar-groupe"><?= icon('users') ?></span><?php else: echo avatar($autre ?? []); endif; ?>
-    <div class="msg-qui"><b><?= e($titre) ?></b><small><?= $groupe ? count($membres) . ' membres' : 'Discussion privée' ?></small></div>
+    <?php $psec = (!$groupe && $autre) ? (presence_de([(int)$autre['id']])[(int)$autre['id']] ?? null) : null; ?>
+    <?php if ($groupe): ?><span class="avatar avatar-groupe"><?= icon('users') ?></span><?php else: echo msg_avatar($autre ?? [], msg_en_ligne($psec)); endif; ?>
+    <div class="msg-qui"><b><?= e($titre) ?></b><small class="chat-presence<?= (!$groupe && msg_en_ligne($psec)) ? ' on' : '' ?>"><?= $groupe ? count($membres) . ' membres' : e(msg_presence_libelle($psec)) ?></small></div>
     <?php if ($groupe): ?><a class="btn btn-sm btn-light" href="#membres" aria-label="Membres"><?= icon('users') ?></a><?php endif; ?>
   </div>
 

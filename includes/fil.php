@@ -113,7 +113,7 @@ function fil_carte(array $p, int $moi, array $comp, bool $admin = false, bool $d
             . '<button class="btn btn-sm btn-light" data-confirm="Supprimer cette publication ?" title="Supprimer">' . icon('trash') . '</button></form>';
     }
     $h .= '</div>';
-    if ($p['texte'] !== null && $p['texte'] !== '') $h .= '<p class="fil-texte">' . nl2br(e($p['texte'])) . '</p>';
+    if ($p['texte'] !== null && $p['texte'] !== '') $h .= '<p class="fil-texte' . (!$p['image'] && mb_strlen($p['texte']) < 110 ? ' fil-gros' : '') . '">' . nl2br(e($p['texte'])) . '</p>';
     if ($p['image']) $h .= '<a href="' . e(url('fichier_fil.php?id=' . $id)) . '" data-dur><img class="fil-img" loading="lazy" src="' . e(url('fichier_fil.php?id=' . $id)) . '" alt="Photo de la publication"></a>';
     $total = array_sum($comp[$id] ?? []);
     $h .= '<div class="fil-reacs" data-post="' . $id . '">';

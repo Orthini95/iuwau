@@ -64,11 +64,12 @@ if ($ext === 'php') {
 }
 
 // Fichiers statiques autorisés (CSS, polices, images, favicon…)
-$types = ['css' => 'text/css', 'js' => 'application/javascript; charset=utf-8', 'woff2' => 'font/woff2', 'svg' => 'image/svg+xml', 'png' => 'image/png',
+$types = ['css' => 'text/css; charset=utf-8', 'js' => 'application/javascript; charset=utf-8', 'woff2' => 'font/woff2', 'svg' => 'image/svg+xml', 'png' => 'image/png',
           'jpg' => 'image/jpeg', 'gif' => 'image/gif', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'ico' => 'image/x-icon',
           'txt' => 'text/plain; charset=utf-8', 'ttf' => 'font/ttf', 'woff' => 'font/woff'];
 if (!isset($types[$ext])) refuser(404);
 header('Content-Type: ' . $types[$ext]);
-header('Cache-Control: public, max-age=86400');
+// Fichiers versionnés (?v=…) et polices : le navigateur les garde longtemps (pas de retéléchargement à chaque page)
+header('Cache-Control: public, max-age=' . (isset($_GET['v']) || in_array($ext, ['woff2', 'woff', 'ttf'], true) ? '31536000, immutable' : '86400'));
 header('Content-Length: ' . filesize($reel));
 readfile($reel);

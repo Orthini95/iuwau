@@ -92,7 +92,6 @@ const PARAMS_DEF = [
     'pied_document'    => ['documents', 'Mention en bas des documents', 'text', '', 'Ex. : Arrêté d\'autorisation n° …'],
     // --- Sécurité
     'cle_personnel'    => ['securite', 'Clé d\'accès du personnel (administrateur / secrétariat)', 'text', '', 'Si remplie, la connexion du personnel n\'est accessible que par l\'adresse login.php?role=admin&k=VOTRE_CLE (aucun lien public ne l\'affiche). Vide = pas de clé. Garde cette adresse en favori.'],
-    'session_duree'    => ['securite', 'Déconnexion automatique après inactivité (minutes)', 'number', '30', ''],
     'tentatives_max'   => ['securite', 'Échecs de connexion avant blocage', 'number', '5', ''],
     'blocage_minutes'  => ['securite', 'Durée du blocage (minutes)', 'number', '10', ''],
     'mdp_longueur_min' => ['securite', 'Longueur minimale des mots de passe', 'number', '8', ''],

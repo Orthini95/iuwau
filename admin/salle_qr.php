@@ -15,7 +15,7 @@ if (!$salles) { http_response_code(404); exit('Salle introuvable.'); }
 ?><!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Affiche QR — <?= e(param('nom_universite', 'IUWAU')) ?></title>
-<link rel="stylesheet" href="<?= e(url('assets/vendor/fa/fontawesome.min.css')) ?>"><link rel="stylesheet" href="<?= e(url('assets/vendor/fa/solid.min.css')) ?>"><link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/vendor/fa/iuwau-icons.css')) ?>?v=2"><link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
 </head><body class="affiche-page">
 <p class="no-print aide" style="text-align:center;padding:10px">Imprime cette page (Ctrl+P ou menu « Imprimer » du navigateur), puis colle l'affiche sur la porte, à hauteur des yeux.</p>
 <?php foreach ($salles as $s): ?>

@@ -33,6 +33,12 @@ const MSG_SQL = [
   cree_le TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   KEY k_conv (conversation_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+"CREATE TABLE IF NOT EXISTS presence (
+  user_id INT NOT NULL PRIMARY KEY, vu_le DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+"CREATE TABLE IF NOT EXISTS messagerie_notes (
+  user_id INT NOT NULL PRIMARY KEY, texte VARCHAR(80) NOT NULL, cree_le DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 "CREATE TABLE IF NOT EXISTS messages_signales (
   id INT AUTO_INCREMENT PRIMARY KEY,
   message_id INT NOT NULL, signale_par INT NOT NULL, auteur_id INT NOT NULL,
@@ -158,3 +164,53 @@ function msg_titre(array $c, int $uid, ?array $autre = null): string
     if ($c['type'] === 'groupe') return $c['titre'] ?: 'Groupe';
     return $autre ? trim($autre['prenom'] . ' ' . $autre['nom']) : 'Discussion';
 }
+
+
+/** Enregistre « je suis en ligne » (au plus une fois par $min secondes et par session). */
+function presence_maj(int $uid, int $min = 60): void
+{
+    $t = (int)($_SESSION['presence_t'] ?? 0);
+    if (time() - $t < $min) return;
+    $_SESSION['presence_t'] = time();
+    try { msg_sur(fn() => db()->prepare('REPLACE INTO presence (user_id, vu_le) VALUES (?, NOW())')->execute([$uid])); } catch (Throwable $e) {}
+}
+
+/** Secondes écoulées depuis la dernière présence de chaque utilisateur : [user_id => secondes]. */
+function presence_de(array $ids): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+    if (!$ids) return [];
+    try {
+        $r = [];
+        foreach (db()->query('SELECT user_id, TIMESTAMPDIFF(SECOND, vu_le, NOW()) AS s FROM presence WHERE user_id IN (' . implode(',', $ids) . ')')->fetchAll() as $x) $r[(int)$x['user_id']] = (int)$x['s'];
+        return $r;
+    } catch (Throwable $e) { return []; }
+}
+
+const PRESENCE_EN_LIGNE = 100;   // secondes
+
+function msg_en_ligne(?int $sec): bool { return $sec !== null && $sec < PRESENCE_EN_LIGNE; }
+
+/** « en ligne », « vu il y a 5 min »… */
+function msg_presence_libelle(?int $sec): string
+{
+    if ($sec === null) return 'hors ligne';
+    if ($sec < PRESENCE_EN_LIGNE) return 'en ligne';
+    if ($sec < 3600) return 'vu il y a ' . max(2, (int)floor($sec / 60)) . ' min';
+    if ($sec < 86400) return 'vu il y a ' . (int)floor($sec / 3600) . ' h';
+    if ($sec < 2 * 86400) return 'vu hier';
+    return 'vu il y a ' . (int)floor($sec / 86400) . ' j';
+}
+
+/** Avatar avec pastille verte « en ligne ». */
+function msg_avatar(array $u, bool $en_ligne, string $classe = ''): string
+{
+    return '<span class="av-pres' . ($en_ligne ? ' on' : '') . '">' . avatar($u, $classe) . '</span>';
+}
+
+/** Colonnes SQL « livré » / « lu par tous » pour un message $m (état des coches). */
+const MSG_SQL_ETAT = "(NOT EXISTS (SELECT 1 FROM conversation_membres cm WHERE cm.conversation_id = m.conversation_id AND cm.user_id <> m.auteur_id AND cm.lu_jusqua < m.id)) AS lu_tous,
+  (NOT EXISTS (SELECT 1 FROM conversation_membres cm LEFT JOIN presence p ON p.user_id = cm.user_id WHERE cm.conversation_id = m.conversation_id AND cm.user_id <> m.auteur_id AND (p.vu_le IS NULL OR p.vu_le < m.cree_le))) AS livre";
+
+/** 0 = envoyé (✓), 1 = reçu (✓✓ gris), 2 = lu (✓✓ bleu). */
+function msg_etat(array $m): int { return !empty($m['lu_tous']) ? 2 : (!empty($m['livre']) ? 1 : 0); }
