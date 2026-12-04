@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id > 0) {
                 $pdo->prepare("UPDATE users SET nom=?, prenom=?, email=? WHERE id=? AND role='secretaire'")->execute([$nom, $prenom, $email, $id]);
                 if ($mdp !== '') $pdo->prepare("UPDATE users SET mot_de_passe=?, mdp_a_changer=1 WHERE id=? AND role='secretaire'")->execute([password_hash($mdp, PASSWORD_DEFAULT), $id]);
+                if ($mdp !== '') oublier_connexion((int)$id, true);
                 journaliser('secretaire_modifie', 'secrétaire #' . $id);
                 flash('ok', 'Compte du secrétaire modifié.');
             } else {

@@ -131,12 +131,12 @@ function fil_carte(array $p, int $moi, array $comp, bool $admin = false, bool $d
     arsort($c);
     $emos = '';
     foreach (array_slice(array_keys(array_filter($c)), 0, 3) as $t) $emos .= '<i>' . FIL_REACTIONS[$t] . '</i>';
-    $h .= '<div class="fil-resume" data-post="' . $id . '"><span class="fil-emos">' . $emos . '</span><span class="fil-total">' . ($total ?: '') . '</span>'
+    $h .= '<div class="fil-resume" data-post="' . $id . '"><button type="button" class="fil-qui" data-qui="' . $id . '" aria-label="Voir qui a réagi"><span class="fil-emos">' . $emos . '</span><span class="fil-total">' . ($total ?: '') . '</span></button>'
         . '<a class="fil-nbcom" href="' . e(url('publication.php?id=' . $id)) . '">' . ($nb ? $nb . ' commentaire' . ($nb > 1 ? 's' : '') : 'Commenter') . '</a></div>';
 
     $ma = (string)($p['ma_reac'] ?? '');
     $dis = $admin ? ' disabled' : '';
-    $h .= '<div class="fil-actions" data-post="' . $id . '">'
+    $h .= '<div class="fil-bas"><div class="fil-actions" data-post="' . $id . '">'
         . '<button type="button"' . $dis . ' class="fil-act fil-aime' . ($ma ? ' actif' : '') . '" data-reagir="' . ($ma ?: 'like') . '" data-like="1"><i>' . ($ma ? FIL_REACTIONS[$ma] : '👍') . '</i> J\'aime</button>'
         . '<a class="fil-act" href="' . e(url('publication.php?id=' . $id)) . '"><i>' . icon('chat') . '</i> Commenter</a>'
         . '<button type="button"' . $dis . ' class="fil-act" data-picker="1"><i>😀</i> Réagir</button></div>';
@@ -144,7 +144,7 @@ function fil_carte(array $p, int $moi, array $comp, bool $admin = false, bool $d
     foreach (FIL_REACTIONS as $t => $emo) {
         $h .= '<button type="button"' . $dis . ' class="fil-reac' . ($ma === $t ? ' actif' : '') . '" data-reagir="' . $t . '" data-emo="' . $emo . '" aria-label="' . e($t) . '">' . $emo . '<span>' . (($c[$t] ?? 0) ?: '') . '</span></button>';
     }
-    return $h . '</div></article>';
+    return $h . '</div></div></article>';
 }
 
 /** Traite tous les envois de formulaire du fil. Retourne vers la page d'origine. */

@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([password_hash((string)$_POST['nouveau'], PASSWORD_DEFAULT), $u['id']]);
             session_regenerate_id(true);
             oublier_connexion((int)$u['id'], true);                       // les autres appareils devront retaper le nouveau mot de passe
-            if ($u['role'] === 'etudiant') memoriser_connexion((int)$u['id']);
+            memoriser_connexion((int)$u['id'], $u['role']);
             journaliser('mdp_modifie', '');
             notifier((int)$u['id'], 'Mot de passe modifié', 'Si ce n\'est pas toi, contacte immédiatement l\'administration.', '', 'alerte');
             flash('ok', 'Mot de passe modifié.');

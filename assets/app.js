@@ -417,6 +417,8 @@
         }).catch(function () {}).then(function () { b.classList.remove('actif-attente'); });
       return;
     }
+    var qui = e.target.closest && e.target.closest('[data-qui]');
+    if (qui) { ouvrirReacteurs(qui.getAttribute('data-qui')); return; }
     var pb = e.target.closest && e.target.closest('[data-picker]');
     if (pb) { var pk2 = pb.closest('.fil-post').querySelector('.fil-picker'); pk2.hidden = !pk2.hidden; return; }
     var r = e.target.closest && e.target.closest('[data-repondre]');
@@ -428,6 +430,59 @@
     }
     if (e.target.id === 'annuler-rep') { document.getElementById('parent-id').value = '0'; document.getElementById('repond-a').hidden = true; }
   });
+
+
+  /* Fenêtre « Réactions » : qui a réagi, par type (façon Facebook) */
+  function ouvrirReacteurs(id) {
+    var fond = document.createElement('div');
+    fond.className = 'feuille-fond';
+    fond.innerHTML = '<div class="feuille" role="dialog" aria-modal="true"><div class="feuille-tete"><b>Réactions</b><button type="button" class="feuille-x" aria-label="Fermer">✕</button></div><div class="feuille-onglets"></div><div class="feuille-liste"><p class="vide">Chargement…</p></div></div>';
+    function fermer() { fond.remove(); document.removeEventListener('keydown', touche); }
+    function touche(e) { if (e.key === 'Escape') fermer(); }
+    fond.addEventListener('click', function (e) { if (e.target === fond || e.target.classList.contains('feuille-x')) fermer(); });
+    document.addEventListener('keydown', touche);
+    document.body.appendChild(fond);
+    fetch(RACINE + 'reacteurs.php?id=' + encodeURIComponent(id), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var liste = fond.querySelector('.feuille-liste'), onglets = fond.querySelector('.feuille-onglets');
+        if (!d.items.length) { liste.innerHTML = '<p class="vide">Personne n\'a encore réagi.</p>'; return; }
+        var comptes = {}; d.items.forEach(function (x) { comptes[x.type] = (comptes[x.type] || 0) + 1; });
+        function afficherListe(type) {
+          liste.innerHTML = '';
+          d.items.filter(function (x) { return !type || x.type === type; }).forEach(function (x) {
+            var a = document.createElement('a'); a.className = 'feuille-ligne'; a.href = x.lien;
+            a.innerHTML = '<span class="feuille-av">' + x.avatar + '<i></i></span><span class="feuille-nom"></span>';
+            a.querySelector('i').textContent = x.emo;
+            a.querySelector('.feuille-nom').textContent = x.nom + (x.role ? ' · ' + x.role : '');
+            liste.appendChild(a);
+          });
+          onglets.querySelectorAll('button').forEach(function (b) { b.classList.toggle('actif', (b.getAttribute('data-t') || '') === (type || '')); });
+        }
+        var h = '<button type="button" data-t="" class="actif">Tous ' + d.items.length + '</button>';
+        Object.keys(comptes).forEach(function (t) { h += '<button type="button" data-t="' + t + '">' + d.types[t] + ' ' + comptes[t] + '</button>'; });
+        onglets.innerHTML = h;
+        onglets.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) afficherListe(b.getAttribute('data-t')); });
+        afficherListe('');
+      }).catch(function () { fond.querySelector('.feuille-liste').innerHTML = '<p class="vide">Impossible de charger la liste.</p>'; });
+  }
+
+  /* Réactions au survol (ordinateur) : le panneau d'émojis apparaît au-dessus de « J'aime » */
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    var minHover = null;
+    document.addEventListener('mouseover', function (e) {
+      var bas = e.target.closest && e.target.closest('.fil-bas'); if (!bas) return;
+      clearTimeout(minHover);
+      if (e.target.closest('.fil-aime') || e.target.closest('.fil-picker')) {
+        minHover = setTimeout(function () { var pk = bas.querySelector('.fil-picker'); if (pk) pk.hidden = false; }, 350);
+      }
+    });
+    document.addEventListener('mouseout', function (e) {
+      var bas = e.target.closest && e.target.closest('.fil-bas'); if (!bas) return;
+      clearTimeout(minHover);
+      minHover = setTimeout(function () { if (!bas.matches(':hover')) { var pk = bas.querySelector('.fil-picker'); if (pk) pk.hidden = true; } }, 450);
+    });
+  }
 
   /* ---------- 9. Liste des messages : se met à jour toute seule (invitations, non-lus, présence) ---------- */
   var minuteurListe = null;

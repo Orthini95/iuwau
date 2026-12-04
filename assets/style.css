@@ -899,3 +899,31 @@ a{text-decoration:none}
 @media (max-width:760px){
   .fil-post{margin-left:-14px;margin-right:-14px;border-radius:0;box-shadow:none;border-left:0;border-right:0;margin-bottom:8px}
 }
+
+/* === v5.4 — réactions : panneau flottant + liste de ceux qui ont réagi === */
+.fil-bas{position:relative}
+.fil-picker{position:absolute;left:10px;right:auto;bottom:calc(100% - 2px);margin:0;z-index:6;gap:2px;animation:picker-in .15s ease}
+@keyframes picker-in{from{opacity:0;transform:translateY(6px)}}
+.fil-picker .fil-reac{transition:transform .12s}
+.fil-picker .fil-reac:hover{transform:scale(1.3) translateY(-4px)}
+.fil-resume{padding:4px 14px}
+.fil-qui{display:inline-flex;align-items:center;gap:0;background:none;border:0;padding:6px 4px 6px 0;font:inherit;color:inherit;cursor:pointer;margin-right:auto;border-radius:8px}
+.fil-qui:hover .fil-total{text-decoration:underline}
+.fil-qui .fil-total{margin-left:6px;margin-right:0}
+.fil-nbcom:hover{text-decoration:underline}
+.feuille-fond{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;animation:dlgf .15s ease}
+.feuille{background:#fff;width:100%;max-width:480px;max-height:78vh;max-height:78dvh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;animation:feuille-in .2s ease;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes feuille-in{from{transform:translateY(30px);opacity:0}}
+.feuille-tete{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+.feuille-x{background:var(--bg);border:0;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:.9rem}
+.feuille-onglets{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 10px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.feuille-onglets button{flex:none;border:0;background:var(--bg);padding:8px 14px;border-radius:99px;font:inherit;font-weight:600;font-size:.88rem;cursor:pointer}
+.feuille-onglets button.actif{background:var(--mx-primary-2-14-w);color:var(--primary-2)}
+.feuille-liste{overflow-y:auto;padding:6px 8px 12px;flex:1}
+.feuille-ligne{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;color:inherit;text-decoration:none!important}
+.feuille-ligne:hover{background:var(--bg)}
+.feuille-av{position:relative;flex:none;display:block}
+.feuille-av .avatar{width:44px;height:44px}
+.feuille-av i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:.85rem;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.2);line-height:1}
+.feuille-nom{font-weight:600}
+@media (min-width:700px){.feuille-fond{align-items:center}.feuille{border-radius:18px}}
