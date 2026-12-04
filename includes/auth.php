@@ -77,6 +77,88 @@ function cookie_persistant(): void
 }
 
 /**
+ * « Rester connecté » à toute épreuve (étudiants) : en plus de la session, un jeton aléatoire est gardé dans un cookie (180 jours)
+ * et son empreinte en base. Si la session disparaît (base lente, serveur redémarré, cookie de session perdu…), l'étudiant est
+ * reconnecté en silence, sans retaper son mot de passe. Supprimé par la déconnexion et par tout changement de mot de passe.
+ */
+const COOKIE_MEMO = 'IUWAUREM';
+const MEMO_SQL = "CREATE TABLE IF NOT EXISTS connexions_memorisees (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  jeton_hash CHAR(64) NOT NULL,
+  ua VARCHAR(200) NULL,
+  cree_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  vu_le TIMESTAMP NULL,
+  UNIQUE KEY (jeton_hash), INDEX (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+function memo_sur(callable $f)
+{
+    try { return $f(); }
+    catch (PDOException $ex) {
+        if ($ex->getCode() !== '42S02') throw $ex;
+        db()->exec(MEMO_SQL);
+        return $f();
+    }
+}
+
+function memo_cookie(string $valeur, int $expire): void
+{
+    if (headers_sent()) return;
+    setcookie(COOKIE_MEMO, $valeur, ['expires' => $expire, 'path' => '/', 'secure' => est_https(), 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+/** Crée le jeton à la connexion d'un étudiant. */
+function memoriser_connexion(int $uid): void
+{
+    try {
+        $jeton = bin2hex(random_bytes(32));
+        memo_sur(fn() => db()->prepare('INSERT INTO connexions_memorisees (user_id, jeton_hash, ua, vu_le) VALUES (?,?,?,NOW())')
+            ->execute([$uid, hash('sha256', $jeton), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200)]));
+        memo_cookie($uid . '.' . $jeton, time() + CONNEXION_ETUDIANT);
+        $_COOKIE[COOKIE_MEMO] = $uid . '.' . $jeton;
+    } catch (Throwable $e) { /* sans gravité : la session normale reste active */ }
+}
+
+/** Oublie ce navigateur (déconnexion) ; $tous : tous les appareils du compte (changement de mot de passe). */
+function oublier_connexion(?int $uid = null, bool $tous = false): void
+{
+    try {
+        if ($tous && $uid) memo_sur(fn() => db()->prepare('DELETE FROM connexions_memorisees WHERE user_id = ?')->execute([$uid]));
+        elseif (preg_match('/^(\d+)\.([a-f0-9]{64})$/', (string)($_COOKIE[COOKIE_MEMO] ?? ''), $m))
+            memo_sur(fn() => db()->prepare('DELETE FROM connexions_memorisees WHERE jeton_hash = ?')->execute([hash('sha256', $m[2])]));
+    } catch (Throwable $e) {}
+    if ($tous) return;
+    memo_cookie('', time() - 3600);
+    unset($_COOKIE[COOKIE_MEMO]);
+}
+
+/** Session absente mais jeton valide : on rouvre la session de l'étudiant. */
+function restaurer_session(): void
+{
+    if (!empty($_SESSION['user'])) return;
+    if (!preg_match('/^(\d+)\.([a-f0-9]{64})$/', (string)($_COOKIE[COOKIE_MEMO] ?? ''), $m)) return;
+    try {
+        $st = memo_sur(function () use ($m) {
+            $q = db()->prepare("SELECT u.* FROM connexions_memorisees c JOIN users u ON u.id = c.user_id
+                WHERE c.jeton_hash = ? AND u.id = ? AND u.role = 'etudiant' AND u.statut <> 'suspendu' AND c.cree_le > (NOW() - INTERVAL 180 DAY)");
+            $q->execute([hash('sha256', $m[2]), (int)$m[1]]);
+            return $q->fetch();
+        });
+    } catch (Throwable $e) { return; }
+    if (!$st) { memo_cookie('', time() - 3600); return; }      // jeton inconnu ou périmé : on le retire
+    $_SESSION['user'] = [
+        'id' => (int)$st['id'], 'nom' => $st['nom'], 'prenom' => $st['prenom'], 'email' => $st['email'], 'role' => $st['role'],
+        'statut' => $st['statut'], 'motif_refus' => $st['motif_refus'] ?? null, 'photo' => $st['photo'] ?? null, 'mdp_a_changer' => (int)($st['mdp_a_changer'] ?? 0),
+    ];
+    $_SESSION['ua'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $_SESSION['debut'] = $_SESSION['activite'] = time();
+    memo_cookie($m[1] . '.' . $m[2], time() + CONNEXION_ETUDIANT);
+    try { db()->prepare('UPDATE connexions_memorisees SET vu_le = NOW() WHERE jeton_hash = ?')->execute([hash('sha256', $m[2])]); } catch (Throwable $e) {}
+    journaliser('session_restauree', 'Reconnexion automatique (jeton)', (int)$st['id']);
+}
+
+/**
  * Contrôles de session à chaque requête.
  *  - Étudiants : connexion mémorisée (comme Facebook), jusqu'à la déconnexion volontaire ; aucun délai d'inactivité.
  *  - Autres rôles (admin, secrétariat, enseignants) : aucun délai d'inactivité, mais reconnexion obligatoire après 24 h
@@ -84,6 +166,7 @@ function cookie_persistant(): void
  */
 function controler_session(): void
 {
+    restaurer_session();
     if (empty($_SESSION['user'])) return;
     $maintenant = time();
     $etudiant = ($_SESSION['user']['role'] ?? '') === 'etudiant';
@@ -145,7 +228,7 @@ function ouvrir_session(array $u): void
     $_SESSION['ua'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
     $_SESSION['debut'] = $_SESSION['activite'] = time();
     unset($_SESSION['csrf']);
-    if ($u['role'] === 'etudiant') cookie_persistant();
+    if ($u['role'] === 'etudiant') { cookie_persistant(); memoriser_connexion((int)$u['id']); }
     if (in_array($u['role'], ['etudiant', 'enseignant'], true)) { require_once __DIR__ . '/appareil.php'; appareil_ajouter((int)$u['id']); }   // profil gardé sur cet appareil
 }
 

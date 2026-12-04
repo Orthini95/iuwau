@@ -145,6 +145,7 @@ function reinit_appliquer(string $email, string $code, string $mdp, string $conf
     db()->prepare('UPDATE users SET mot_de_passe = ?, mdp_a_changer = 0 WHERE id = ?')->execute([password_hash($mdp, PASSWORD_DEFAULT), $uid]);
     db()->prepare("UPDATE reinit_mdp SET statut = 'utilise' WHERE user_id = ? AND statut IN ('actif','attente')")->execute([$uid]);
     db()->prepare('DELETE FROM tentatives_connexion WHERE identifiant = ?')->execute([$email]);
+    oublier_connexion($uid, true);
     journaliser('reinit_ok', 'Mot de passe réinitialisé par code', $uid);
 }
 

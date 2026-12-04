@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$user_id) throw new RuntimeException('Professeur introuvable.');
                 $pdo->prepare('UPDATE users SET nom=?, prenom=?, email=? WHERE id=?')->execute([$nom, $prenom, $email, $user_id]);
                 if ($mdp !== '') $pdo->prepare('UPDATE users SET mot_de_passe=? WHERE id=?')->execute([password_hash($mdp, PASSWORD_DEFAULT), $user_id]);
+                if ($mdp !== '') oublier_connexion((int)$user_id, true);
                 $pdo->prepare('UPDATE enseignants SET specialite=?, grade=?, telephone=? WHERE id=?')->execute([$spec ?: null, $grade ?: null, $tel ?: null, $id]);
                 flash('ok', 'Professeur modifié.');
             } else {
