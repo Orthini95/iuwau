@@ -15,7 +15,7 @@ $groupe = $c['type'] === 'groupe';
 function msg_bulle(array $m, int $moi, bool $groupe): string
 {
     $mien = (int)$m['auteur_id'] === $moi;
-    $h = '<div class="bulle-ligne ' . ($mien ? 'moi' : 'autre') . '" data-mid="' . (int)$m['id'] . '"><div class="bulle">';
+    $h = '<div class="bulle-ligne ' . ($mien ? 'moi' : 'autre') . '" data-mid="' . (int)$m['id'] . '" data-t="' . e(substr((string)$m['cree_le'], 0, 16)) . '"><div class="bulle">';
     if ($groupe && !$mien) $h .= '<b class="bulle-nom">' . e($m['prenom'] . ' ' . $m['nom']) . '</b>';
     if ($m['image']) $h .= '<a href="' . e(url('fichier_message.php?id=' . (int)$m['id'])) . '" data-dur><img class="bulle-img" loading="lazy" src="' . e(url('fichier_message.php?id=' . (int)$m['id'])) . '" alt="Photo envoyée"></a>';
     if ($m['texte'] !== null && $m['texte'] !== '') $h .= '<span class="bulle-texte">' . nl2br(e($m['texte'])) . '</span>';
@@ -160,8 +160,11 @@ require __DIR__ . '/../includes/header.php';
   <div class="chat-tete">
     <a class="btn btn-sm btn-light" href="<?= e(url('etudiant/messages.php')) ?>" aria-label="Retour"><?= icon('chevron-l') ?></a>
     <?php $psec = (!$groupe && $autre) ? (presence_de([(int)$autre['id']])[(int)$autre['id']] ?? null) : null; ?>
+    <?php $lien_page = (!$groupe && $autre) ? url('membre.php?id=' . (int)$autre['id']) : ''; ?>
+    <<?= $lien_page ? 'a href="' . e($lien_page) . '"' : 'div' ?> class="chat-qui">
     <?php if ($groupe): ?><span class="avatar avatar-groupe"><?= icon('users') ?></span><?php else: echo msg_avatar($autre ?? [], msg_en_ligne($psec)); endif; ?>
-    <div class="msg-qui"><b><?= e($titre) ?></b><small class="chat-presence<?= (!$groupe && msg_en_ligne($psec)) ? ' on' : '' ?>"><?= $groupe ? count($membres) . ' membres' : e(msg_presence_libelle($psec)) ?></small></div>
+    <span class="msg-qui"><b><?= e($titre) ?></b><small class="chat-presence<?= (!$groupe && msg_en_ligne($psec)) ? ' on' : '' ?>"><?= $groupe ? count($membres) . ' membres' : e(msg_presence_libelle($psec)) ?></small></span>
+    </<?= $lien_page ? 'a' : 'div' ?>>
     <?php if ($groupe): ?><a class="btn btn-sm btn-light" href="#membres" aria-label="Membres"><?= icon('users') ?></a><?php endif; ?>
   </div>
 
@@ -173,9 +176,9 @@ require __DIR__ . '/../includes/header.php';
   <?php if ($peut_ecrire): ?>
   <form class="chat-saisie" method="post" enctype="multipart/form-data" data-chat-form data-libre><?= csrf_field() ?>
     <input type="hidden" name="action" value="envoyer">
-    <label class="chat-photo" title="Joindre une photo"><?= icon('camera') ?><input type="file" name="image" accept="image/*"></label>
-    <textarea name="texte" rows="1" maxlength="2000" placeholder="Écrire un message…" aria-label="Message"></textarea>
-    <button class="btn" type="submit" aria-label="Envoyer"><?= icon('arrow') ?></button>
+    <label class="chat-photo" title="Photo"><?= icon('camera') ?><input type="file" name="image" accept="image/*"></label>
+    <div class="chat-pill"><textarea name="texte" rows="1" maxlength="2000" placeholder="Message" aria-label="Message"></textarea><button type="button" class="chat-emoji" aria-label="Émojis">😊</button></div>
+    <button class="chat-envoi" type="submit" aria-label="Envoyer"><span class="ce-pouce">👍</span><span class="ce-fleche"><?= icon('arrow') ?></span></button>
   </form>
   <p class="aide chat-info" hidden></p>
   <?php else: ?><p class="aide">Vous n'êtes plus en contact : tu ne peux plus écrire ici.</p><?php endif; ?>

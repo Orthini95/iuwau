@@ -70,6 +70,6 @@ $types = ['css' => 'text/css; charset=utf-8', 'js' => 'application/javascript; c
 if (!isset($types[$ext])) refuser(404);
 header('Content-Type: ' . $types[$ext]);
 // Fichiers versionnés (?v=…) et polices : le navigateur les garde longtemps (pas de retéléchargement à chaque page)
-header('Cache-Control: public, max-age=' . (isset($_GET['v']) || in_array($ext, ['woff2', 'woff', 'ttf'], true) ? '31536000, immutable' : '86400'));
+header('Cache-Control: public, max-age=' . ((isset($_GET['v']) && preg_match('/^[a-f0-9]{10}$/', (string)$_GET['v'])) || in_array($ext, ['woff2', 'woff', 'ttf'], true) ? '31536000, immutable' : '3600, must-revalidate'));
 header('Content-Length: ' . filesize($reel));
 readfile($reel);

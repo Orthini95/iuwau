@@ -146,6 +146,7 @@ function ouvrir_session(array $u): void
     $_SESSION['debut'] = $_SESSION['activite'] = time();
     unset($_SESSION['csrf']);
     if ($u['role'] === 'etudiant') cookie_persistant();
+    if (in_array($u['role'], ['etudiant', 'enseignant'], true)) { require_once __DIR__ . '/appareil.php'; appareil_ajouter((int)$u['id']); }   // profil gardé sur cet appareil
 }
 
 /** Page d'accueil de chaque espace. */

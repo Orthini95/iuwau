@@ -104,26 +104,45 @@ function fil_auteur_html(array $p, bool $admin = false): string
 function fil_carte(array $p, int $moi, array $comp, bool $admin = false, bool $detail = false): string
 {
     $id = (int)$p['id'];
+    $retour = e(basename($_SERVER['SCRIPT_NAME'] ?? 'fil.php'));
     $h = '<article class="fil-post card" id="post-' . $id . '"><div class="fil-tete">' . fil_auteur_html($p, $admin);
+    // Menu « ••• » : supprimer (auteur / admin) ou signaler
+    $menu = '';
     if ($admin) {
-        $h .= '<form method="post" class="msg-btns" action="' . e(url('admin/fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer_post"><input type="hidden" name="id" value="' . $id . '">'
-            . '<button class="btn btn-sm btn-danger" data-confirm="Supprimer cette publication ?" title="Supprimer">' . icon('trash') . '</button></form>';
+        $menu = '<form method="post" action="' . e(url('admin/fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer_post"><input type="hidden" name="id" value="' . $id . '"><button data-confirm="Supprimer cette publication ?" data-titre="Supprimer ?" data-oui="Supprimer">' . icon('trash') . ' Supprimer</button></form>';
     } elseif ((int)$p['auteur_id'] === $moi) {
-        $h .= '<form method="post" class="msg-btns" action="' . e(url('fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . e(basename($_SERVER['SCRIPT_NAME'] ?? 'fil.php')) . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '">'
-            . '<button class="btn btn-sm btn-light" data-confirm="Supprimer cette publication ?" title="Supprimer">' . icon('trash') . '</button></form>';
+        $menu = '<form method="post" action="' . e(url('fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . $retour . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '"><button data-confirm="Supprimer cette publication ?" data-titre="Supprimer ?" data-oui="Supprimer">' . icon('trash') . ' Supprimer</button></form>';
+    } else {
+        $menu = '<form method="post" action="' . e(url('fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="signaler"><input type="hidden" name="cible" value="post"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . $retour . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '"><button data-confirm="Il sera transmis à l\'administration." data-titre="Signaler cette publication ?" data-oui="Signaler">' . icon('triangle-exclamation') . ' Signaler</button></form>';
     }
-    $h .= '</div>';
-    if ($p['texte'] !== null && $p['texte'] !== '') $h .= '<p class="fil-texte' . (!$p['image'] && mb_strlen($p['texte']) < 110 ? ' fil-gros' : '') . '">' . nl2br(e($p['texte'])) . '</p>';
+    $h .= '<details class="fil-menu"><summary aria-label="Options">•••</summary><div class="fil-menu-liste">' . $menu . '</div></details></div>';
+
+    $texte = (string)($p['texte'] ?? '');
+    if ($texte !== '' && !$p['image'] && mb_strlen($texte) < 110 && substr_count($texte, "\n") < 3) {
+        $h .= '<div class="fil-affiche fa-' . ($id % 6) . '"><p>' . nl2br(e($texte)) . '</p></div>';       // texte court seul : grande affiche colorée
+    } elseif ($texte !== '') {
+        $h .= '<p class="fil-texte">' . nl2br(e($texte)) . '</p>';
+    }
     if ($p['image']) $h .= '<a href="' . e(url('fichier_fil.php?id=' . $id)) . '" data-dur><img class="fil-img" loading="lazy" src="' . e(url('fichier_fil.php?id=' . $id)) . '" alt="Photo de la publication"></a>';
-    $total = array_sum($comp[$id] ?? []);
-    $h .= '<div class="fil-reacs" data-post="' . $id . '">';
+
+    $c = $comp[$id] ?? [];
+    $total = array_sum($c);
+    $nb = (int)$p['nb_com'];
+    arsort($c);
+    $emos = '';
+    foreach (array_slice(array_keys(array_filter($c)), 0, 3) as $t) $emos .= '<i>' . FIL_REACTIONS[$t] . '</i>';
+    $h .= '<div class="fil-resume" data-post="' . $id . '"><span class="fil-emos">' . $emos . '</span><span class="fil-total">' . ($total ?: '') . '</span>'
+        . '<a class="fil-nbcom" href="' . e(url('publication.php?id=' . $id)) . '">' . ($nb ? $nb . ' commentaire' . ($nb > 1 ? 's' : '') : 'Commenter') . '</a></div>';
+
+    $ma = (string)($p['ma_reac'] ?? '');
+    $dis = $admin ? ' disabled' : '';
+    $h .= '<div class="fil-actions" data-post="' . $id . '">'
+        . '<button type="button"' . $dis . ' class="fil-act fil-aime' . ($ma ? ' actif' : '') . '" data-reagir="' . ($ma ?: 'like') . '" data-like="1"><i>' . ($ma ? FIL_REACTIONS[$ma] : '👍') . '</i> J\'aime</button>'
+        . '<a class="fil-act" href="' . e(url('publication.php?id=' . $id)) . '"><i>' . icon('chat') . '</i> Commenter</a>'
+        . '<button type="button"' . $dis . ' class="fil-act" data-picker="1"><i>😀</i> Réagir</button></div>';
+    $h .= '<div class="fil-picker" data-post="' . $id . '" hidden>';
     foreach (FIL_REACTIONS as $t => $emo) {
-        $n = $comp[$id][$t] ?? 0;
-        $h .= '<button type="button"' . ($admin ? ' disabled' : '') . ' class="fil-reac' . (($p['ma_reac'] ?? '') === $t ? ' actif' : '') . '" data-reagir="' . $t . '" aria-label="' . e($t) . '">' . $emo . '<span>' . ($n ?: '') . '</span></button>';
-    }
-    $h .= '</div><div class="fil-pied"><a href="' . e(url('publication.php?id=' . $id)) . '">' . icon('chat') . ' ' . (int)$p['nb_com'] . ' commentaire' . ($p['nb_com'] > 1 ? 's' : '') . '</a>';
-    if ((int)$p['auteur_id'] !== $moi && !$admin) {
-        $h .= '<form method="post" action="' . e(url('fil.php')) . '" class="fil-signal">' . csrf_field() . '<input type="hidden" name="action" value="signaler"><input type="hidden" name="cible" value="post"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . e(basename($_SERVER['SCRIPT_NAME'] ?? 'fil.php')) . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '"><button class="bulle-signaler" data-confirm="Signaler cette publication à l\'administration ?">Signaler</button></form>';
+        $h .= '<button type="button"' . $dis . ' class="fil-reac' . ($ma === $t ? ' actif' : '') . '" data-reagir="' . $t . '" data-emo="' . $emo . '" aria-label="' . e($t) . '">' . $emo . '<span>' . (($c[$t] ?? 0) ?: '') . '</span></button>';
     }
     return $h . '</div></article>';
 }

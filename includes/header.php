@@ -15,21 +15,23 @@ if (!isset($espace)) {
 $items = in_array($espace, ['auth'], true) ? [] : nav_items($espace);
 $nom_univ = param('nom_universite', APP_NAME);
 $sigle = param('sigle', APP_NAME);
-$css_v = @filemtime(__DIR__ . '/../assets/style.css') ?: 1;
-$js_v = @filemtime(__DIR__ . '/../assets/app.js') ?: 1;
+// Version = empreinte du CONTENU (pas la date du fichier : sur Vercel toutes les dates sont identiques, le navigateur garderait un vieux CSS).
+$css_v = substr((string)@md5_file(__DIR__ . '/../assets/style.css'), 0, 10);
+$js_v = substr((string)@md5_file(__DIR__ . '/../assets/app.js'), 0, 10);
+$ico_v = substr((string)@md5_file(__DIR__ . '/../assets/vendor/fa/iuwau-icons.css'), 0, 10);
 $logo = logo_html();
 ?><!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#1d3f9c">
   <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/favicon.svg')) ?>">
   <title><?= e(($titre_page ?? '') !== '' ? $titre_page . ' — ' . $sigle : $nom_univ) ?></title>
   <link rel="preload" href="<?= e(url('assets/fonts/poppins-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/iuwau-icons.css')) ?>?v=2">
-  <link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>?v=<?= (int)$css_v ?>">
-  <script src="<?= e(url('assets/app.js')) ?>?v=<?= (int)$js_v ?>" defer></script>
+  <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/iuwau-icons.css')) ?>?v=<?= e($ico_v) ?>">
+  <link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>?v=<?= e($css_v) ?>">
+  <script src="<?= e(url('assets/app.js')) ?>?v=<?= e($js_v) ?>" defer></script>
   <?php if ($espace === 'site' || $espace === 'auth') echo style_couleur(); ?>
   <?php if (!empty($GLOBALS['refresh_secondes'])): ?><meta http-equiv="refresh" content="<?= (int)$GLOBALS['refresh_secondes'] ?>"><?php endif; ?>
   <meta name="robots" content="<?= $espace === 'site' ? 'index,follow' : 'noindex,nofollow' ?>">
@@ -80,7 +82,7 @@ $logo = logo_html();
     <div class="side-user">
       <a class="side-avatar" href="<?= e(url('profil.php')) ?>" title="Mon profil"><?= avatar($u) ?></a>
       <span class="side-user-txt"><b><?= e($u['prenom'] . ' ' . $u['nom']) ?></b><small><?= e(ROLES[$u['role']] ?? '') ?></small></span>
-      <a class="side-logout" href="<?= e(url('logout.php')) ?>" title="Se déconnecter"><?= icon('log-out') ?></a>
+      <a class="side-logout" href="<?= e(url('logout.php')) ?>" data-confirm="Souhaitez-vous vraiment vous déconnecter ?" data-titre="Déconnexion ?" data-oui="Se déconnecter" title="Se déconnecter"><?= icon('log-out') ?></a>
     </div>
   </aside>
   <div class="main-col">
@@ -89,7 +91,7 @@ $logo = logo_html();
       <div class="topbar-actions">
         <a class="icon-btn bell" href="<?= e(url('notifications.php')) ?>" title="Notifications" aria-label="Notifications"><?= icon('bell') ?><?php if ($nb_notif = nb_notifications((int)$u['id'])): ?><em class="bell-n"><?= $nb_notif ?></em><?php endif; ?></a>
         <a class="avatar-link" href="<?= e(url('profil.php')) ?>" title="Mon profil"><?= avatar($u) ?></a>
-        <a class="icon-btn" href="<?= e(url('logout.php')) ?>" title="Se déconnecter" aria-label="Se déconnecter"><?= icon('log-out') ?></a>
+        <a class="icon-btn" href="<?= e(url('logout.php')) ?>" data-confirm="Souhaitez-vous vraiment vous déconnecter ?" data-titre="Déconnexion ?" data-oui="Se déconnecter" title="Se déconnecter" aria-label="Se déconnecter"><?= icon('log-out') ?></a>
       </div>
     </header>
     <main class="main">

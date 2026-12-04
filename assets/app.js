@@ -147,10 +147,32 @@
   document.addEventListener('touchstart', precharger, { passive: true });
   document.addEventListener('mouseover', precharger, { passive: true });
 
-  /* Confirmation avant une action : <button data-confirm="Question ?"> */
+  /* Confirmation avant une action : <button|a data-confirm="Question ?" data-titre="Titre" data-oui="Oui"> — fenêtre façon Facebook */
+  function demander(titre, texte, oui, suite) {
+    var fond = document.createElement('div');
+    fond.className = 'dlg-fond';
+    fond.innerHTML = '<div class="dlg" role="alertdialog" aria-modal="true"><h3></h3><p></p><div class="dlg-btns"><button type="button" class="dlg-non">Non</button><button type="button" class="dlg-oui"></button></div></div>';
+    fond.querySelector('h3').textContent = titre || 'Confirmer ?';
+    fond.querySelector('p').textContent = texte;
+    fond.querySelector('.dlg-oui').textContent = oui || 'Oui';
+    function fermer() { fond.remove(); document.removeEventListener('keydown', touche); }
+    function touche(e) { if (e.key === 'Escape') fermer(); }
+    fond.addEventListener('click', function (e) { if (e.target === fond || e.target.classList.contains('dlg-non')) fermer(); });
+    fond.querySelector('.dlg-oui').addEventListener('click', function () { fermer(); suite(); });
+    document.addEventListener('keydown', touche);
+    document.body.appendChild(fond);
+    fond.querySelector('.dlg-non').focus();
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-confirm]');
-    if (b && !window.confirm(b.getAttribute('data-confirm'))) { e.preventDefault(); e.stopPropagation(); }
+    if (!b || b.dataset.confirme === '1') return;
+    e.preventDefault(); e.stopPropagation();
+    demander(b.getAttribute('data-titre'), b.getAttribute('data-confirm'), b.getAttribute('data-oui'), function () {
+      if (b.tagName === 'A') { location.href = b.href; return; }
+      b.dataset.confirme = '1';
+      if (b.form && b.form.requestSubmit) b.form.requestSubmit(b); else b.click();
+      setTimeout(function () { delete b.dataset.confirme; }, 300);
+    });
   }, true);
 
   /* ---------- 4. Anti double-clic + barre pour les envois de formulaires ---------- */
@@ -252,6 +274,25 @@
       var proche = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 140;
       if (force || proche) fil.scrollTop = fil.scrollHeight;
     }
+    var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    function jour(t) { return t.slice(0, 10); }
+    function libelleJour(t) {
+      var d = new Date(); var aj = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      d.setDate(d.getDate() - 1); var hi = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      var h = t.slice(11, 16), j = jour(t);
+      if (j === aj) return h; if (j === hi) return 'HIER, ' + h;
+      return parseInt(t.slice(8, 10), 10) + ' ' + MOIS[parseInt(t.slice(5, 7), 10) - 1].toUpperCase() + ', ' + h;
+    }
+    function separateurs() {
+      var prec = '';
+      fil.querySelectorAll('.bulle-ligne').forEach(function (l) {
+        var t = l.getAttribute('data-t') || ''; if (!t) return;
+        var av = l.previousElementSibling;
+        var aSep = av && av.classList.contains('chat-jour');
+        if (jour(t) !== prec) { if (!aSep) { var s = document.createElement('div'); s.className = 'chat-jour'; s.textContent = libelleJour(t); fil.insertBefore(s, l); } prec = jour(t); }
+        else if (aSep) av.remove();
+      });
+    }
     function ajouter(html, dernier) {
       if (dernier) fil.setAttribute('data-dernier', dernier);
       if (!html) return false;
@@ -263,6 +304,7 @@
         if (n.nodeType === 1 && n.getAttribute('data-mid') && fil.querySelector('[data-mid="' + n.getAttribute('data-mid') + '"]')) { t.removeChild(n); continue; }
         fil.appendChild(n); neuf = true;
       }
+      separateurs();
       return neuf;
     }
     function majLive(d) {
@@ -285,6 +327,7 @@
         .then(function () { enCours = false; minuteurChat = setTimeout(actualiser, 3500); });
     }
 
+    separateurs();
     bas(true);
     minuteurChat = setTimeout(actualiser, 3500);
 
@@ -292,17 +335,32 @@
     fil.addEventListener('click', function (e) {
       var b = e.target.closest('[data-signaler]');
       if (!b) return;
-      if (!window.confirm('Signaler ce message à l\'administration ?')) return;
       document.getElementById('signaler-mid').value = b.getAttribute('data-signaler');
-      document.getElementById('form-signaler').submit();
+      demander('Signaler ce message ?', 'Il sera transmis à l\'administration.', 'Signaler', function () { document.getElementById('form-signaler').submit(); });
     });
 
     if (!form) return;
     var zoneTexte = form.querySelector('textarea');
     function grandir() { zoneTexte.style.height = 'auto'; var h = Math.min(zoneTexte.scrollHeight, 130); zoneTexte.style.height = h + 'px'; zoneTexte.style.overflowY = zoneTexte.scrollHeight > 130 ? 'auto' : 'hidden'; }
-    zoneTexte.addEventListener('input', grandir);
+    function etat() { form.classList.toggle('a-texte', zoneTexte.value.trim() !== '' || !!(form.querySelector('input[type=file]').files || []).length); }
+    zoneTexte.addEventListener('input', function () { grandir(); etat(); });
+    var bEmo = form.querySelector('.chat-emoji');
+    if (bEmo) {
+      var pan = null;
+      bEmo.addEventListener('click', function () {
+        if (pan) { pan.remove(); pan = null; return; }
+        pan = document.createElement('div'); pan.className = 'chat-emojis';
+        '😀 😂 🥰 😍 😘 😊 😉 😎 🤗 🤔 😢 😭 😡 😮 🙏 👍 👏 🙌 💪 ❤️ 🔥 🎉 ✅ 😅'.split(' ').forEach(function (x) {
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = x;
+          b.addEventListener('click', function () { zoneTexte.value += x; grandir(); etat(); zoneTexte.focus(); });
+          pan.appendChild(b);
+        });
+        form.appendChild(pan);
+      });
+    }
     // Entrée = retour à la ligne (envoi avec le bouton uniquement)
     form.addEventListener('change', function (e) {
+      etat();
       if (e.target.name === 'image' && info) { info.hidden = !e.target.files.length; info.textContent = e.target.files.length ? '📷 Photo prête — appuie sur envoyer.' : ''; }
     });
     form.addEventListener('submit', function (e) {
@@ -310,14 +368,14 @@
       e.preventDefault();
       if (form.dataset.envoi === '1') return;
       var texte = zoneTexte.value.trim(), photo = form.querySelector('input[type=file]');
-      if (!texte && !(photo.files && photo.files.length)) return;
+      if (!texte && !(photo.files && photo.files.length)) { zoneTexte.value = '👍'; texte = '👍'; }
       form.dataset.envoi = '1'; form.classList.add('formulaire-envoi');
       var fd = new FormData(form); fd.append('apres', fil.getAttribute('data-dernier') || 0);
       fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
         .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
         .then(function (d) {
           if (!d.ok) { alert(d.erreur || 'Envoi impossible.'); return; }
-          zoneTexte.value = ''; grandir(); photo.value = ''; if (info) { info.hidden = true; }
+          zoneTexte.value = ''; grandir(); etat(); var pe = form.querySelector('.chat-emojis'); if (pe) pe.remove(); photo.value = ''; if (info) { info.hidden = true; }
           ajouter(d.html, d.dernier); majLive(d); bas(true);
         })
         .catch(function () { alert('Message non envoyé. Recharge la page puis réessaie.'); })
@@ -340,14 +398,27 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (!d.ok) return;
-          zone.querySelectorAll('[data-reagir]').forEach(function (x) {
+          var art = b.closest('.fil-post') || document;
+          var emos = {};
+          art.querySelectorAll('.fil-picker [data-reagir]').forEach(function (x) {
             var t = x.getAttribute('data-reagir'), n = d.compteurs[t] || 0;
             x.querySelector('span').textContent = n || '';
             x.classList.toggle('actif', d.moi === t);
+            emos[t] = x.getAttribute('data-emo');
           });
+          var tot = 0, liste = [];
+          Object.keys(d.compteurs).forEach(function (t) { tot += d.compteurs[t]; liste.push([t, d.compteurs[t]]); });
+          liste.sort(function (a, b) { return b[1] - a[1]; });
+          var re = art.querySelector('.fil-resume');
+          if (re) { re.querySelector('.fil-emos').innerHTML = liste.filter(function (x) { return x[1] > 0; }).slice(0, 3).map(function (x) { return '<i>' + emos[x[0]] + '</i>'; }).join(''); re.querySelector('.fil-total').textContent = tot || ''; }
+          var aime = art.querySelector('.fil-aime');
+          if (aime) { aime.classList.toggle('actif', !!d.moi); aime.setAttribute('data-reagir', d.moi || 'like'); aime.querySelector('i').textContent = d.moi ? emos[d.moi] : '👍'; }
+          var pk = art.querySelector('.fil-picker'); if (pk) pk.hidden = true;
         }).catch(function () {}).then(function () { b.classList.remove('actif-attente'); });
       return;
     }
+    var pb = e.target.closest && e.target.closest('[data-picker]');
+    if (pb) { var pk2 = pb.closest('.fil-post').querySelector('.fil-picker'); pk2.hidden = !pk2.hidden; return; }
     var r = e.target.closest && e.target.closest('[data-repondre]');
     if (r) {
       var f = document.getElementById('form-com'); if (!f) return;

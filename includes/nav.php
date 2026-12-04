@@ -107,6 +107,7 @@ function nav_items(string $espace): array
                 ni('admin/filieres.php', 'Filières', 'layers', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/nominations.php', 'Nominations', 'shield-check', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/rapports.php', 'Rapports délégués', 'chat', ['mobile' => false, 'badge' => nb_rapports_nouveaux($u ?? ['role' => 'admin']), 'groupe' => $g2]),
+                ni('admin/reinitialisations.php', 'Codes mot de passe', 'key', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/signalements.php', 'Messages signalés', 'alert', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/fil.php', 'Modération du fil', 'alert', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/cours.php', 'Cours', 'book', ['mobile' => false, 'groupe' => $g3]),
