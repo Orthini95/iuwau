@@ -80,10 +80,12 @@ function param_bool(string $cle): bool
 // ---------- Protection CSRF (empêche l'envoi de formulaires piégés) ----------
 function csrf_token(): string
 {
-    if (empty($_SESSION['csrf'])) {
-        $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    }
-    return $_SESSION['csrf'];
+    // Jeton CALCULÉ à partir de l'identifiant de session (et d'un secret du serveur) au lieu d'être stocké dans la session :
+    // plusieurs requêtes en même temps (préchargement, rafraîchissement) ne peuvent plus l'écraser l'une l'autre.
+    static $cle = null;
+    if ($cle === null) $cle = hash('sha256', DB_HOST . '|' . DB_NAME . '|' . DB_PASS . '|iuwau-csrf');
+    $sid = session_id();
+    return $sid === '' ? '' : hash_hmac('sha256', $sid, $cle);
 }
 
 /** À mettre dans chaque <form method="post"> */
@@ -97,12 +99,12 @@ function csrf_verifier(): void
 {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $envoye = $_POST['csrf'] ?? '';
-        $attendu = $_SESSION['csrf'] ?? '';
+        $attendu = csrf_token();
         if (!is_string($envoye) || !is_string($attendu) || $attendu === '' || !hash_equals($attendu, $envoye)) {
             // On note POURQUOI (dans le journal d'audit) pour pouvoir corriger la vraie cause
             $cause = !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 ? 'formulaire_vide_fichier_trop_lourd'
                    : (empty($_COOKIE[session_name()]) ? 'cookie_absent'
-                   : ($attendu === '' ? 'session_vide_cote_serveur' : 'jeton_different'));
+                   : (empty($_SESSION['user']) ? 'session_vide_cote_serveur' : 'jeton_different'));
             journaliser('erreur_419', $cause . ' | ' . basename($_SERVER['SCRIPT_NAME'] ?? '') . ' | ' . mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 120));
             $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
             $retour = (parse_url($ref, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '') && $ref !== '') ? $ref : url('index.php');

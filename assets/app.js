@@ -370,15 +370,29 @@
       var texte = zoneTexte.value.trim(), photo = form.querySelector('input[type=file]');
       if (!texte && !(photo.files && photo.files.length)) { zoneTexte.value = '👍'; texte = '👍'; }
       form.dataset.envoi = '1'; form.classList.add('formulaire-envoi');
-      var fd = new FormData(form); fd.append('apres', fil.getAttribute('data-dernier') || 0);
-      fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
-        .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
+      function envoyer(nouvelEssai) {
+        var fd = new FormData(form); fd.append('apres', fil.getAttribute('data-dernier') || 0);
+        return fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
+          .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
+          .catch(function (err) {
+            if (!nouvelEssai || err.message !== 'session') throw err;   // on ne renvoie que si le serveur a REFUSÉ (jamais en cas de doute : pas de doublon)
+            // Jeton périmé ou session perdue : on récupère un jeton neuf puis on renvoie UNE fois, sans rien faire perdre à l'utilisateur
+            return fetch(base, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+              .then(function (r) { return r.text(); })
+              .then(function (t) {
+                var m = /name="csrf" value="([a-f0-9]+)"/.exec(t); if (!m) throw err;
+                form.querySelector('input[name="csrf"]').value = m[1];
+                return envoyer(false);
+              });
+          });
+      }
+      envoyer(true)
         .then(function (d) {
           if (!d.ok) { alert(d.erreur || 'Envoi impossible.'); return; }
           zoneTexte.value = ''; grandir(); etat(); var pe = form.querySelector('.chat-emojis'); if (pe) pe.remove(); photo.value = ''; if (info) { info.hidden = true; }
           ajouter(d.html, d.dernier); majLive(d); bas(true);
         })
-        .catch(function () { alert('Message non envoyé. Recharge la page puis réessaie.'); })
+        .catch(function () { alert('Message non envoyé. Vérifie ta connexion puis réessaie.'); })
         .then(function () { delete form.dataset.envoi; form.classList.remove('formulaire-envoi'); zoneTexte.focus(); });
     });
   }

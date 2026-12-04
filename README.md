@@ -1,4 +1,4 @@
-# IUWAU v3.2 — Gestion d'université (HTML · CSS · PHP · MySQL, sans JavaScript)
+# IUWAU v5 — Gestion d'université (PHP · MySQL/TiDB · JavaScript maison dans assets/app.js)
 
 ## Installation (XAMPP)
 1. Copie le dossier `iuwau` dans `C:\xampp\htdocs\` (le chemin est détecté automatiquement, même dans un sous-dossier).
@@ -41,3 +41,5 @@ Cahier des charges, Analyse SI (Word + PDF), `IUWAU.asi` (toutes les tables, pou
 
 ## Sur un vrai serveur
 Active HTTPS, change les mots de passe, garde les fichiers `.htaccess` (ils protègent `includes/`, `storage/` et bloquent l'exécution PHP dans `uploads/`) et sauvegarde la base régulièrement.
+
+Nouveautés v5 (messagerie, fil d'actualité, connexion mémorisée, mot de passe oublié par code) : voir `LISEZMOI.md` à la racine du zip.
