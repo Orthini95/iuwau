@@ -8,8 +8,13 @@ $eid = etudiant_id_connecte();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $preuve = null;
     try {
-        $montant = (int)post('montant'); $mode = post('mode'); $ref = trim(post('reference_transaction')); $date = post('date_paiement');
+        $montant = (int)post('montant'); $mode = post('mode'); $ref = ref_normaliser(post('reference_transaction')); $date = post('date_paiement');
         if ($montant < 1000 || $montant > 5000000) throw new RuntimeException('Montant invalide.');
+        $sit0 = situation_scolarite($pdo, $eid);
+        if ($sit0['reste'] <= 0) throw new RuntimeException('Ta scolarité est déjà soldée : aucun paiement à déclarer.');
+        if ($montant > $sit0['reste']) throw new RuntimeException('Le montant dépasse ce qu\'il te reste à payer (' . fcfa($sit0['reste']) . '). Vérifie le montant.');
+        $jr = $pdo->prepare('SELECT COUNT(*) FROM declarations_paiement WHERE etudiant_id = ? AND cree_le > DATE_SUB(NOW(), INTERVAL 1 DAY)'); $jr->execute([$eid]);
+        if ($jr->fetchColumn() >= 5) throw new RuntimeException('Trop de déclarations aujourd\'hui. Réessaie demain ou va au secrétariat.');
         if (!in_array($mode, MODES_PAIEMENT, true) || $mode === 'Espèces') throw new RuntimeException('Pour un paiement en espèces, va au secrétariat : le reçu est établi sur place.');
         if ($ref === '' || mb_strlen($ref) > 60) throw new RuntimeException('Indique la référence de la transaction (reçue par SMS ou sur le bordereau).');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > date('Y-m-d') || $date < date('Y-m-d', strtotime('-120 days'))) throw new RuntimeException('Date invalide.');
@@ -110,7 +115,7 @@ require __DIR__ . '/../includes/header.php';
       <tr<?= $an ? ' class="annule"' : '' ?>><td data-label="Reçu"><?= e($p['reference']) ?></td><td data-label="Date"><?= e(date_fr($p['date_paiement'])) ?></td>
         <td data-label="Motif"><?= e($p['motif']) ?></td><td data-label="Mode"><?= e($p['mode']) ?></td>
         <td data-label="Montant"><b><?= e(fcfa($p['montant'])) ?></b></td>
-        <td class="actions"><?= $an ? '<span class="badge badge-ko">Annulé</span>' : '<a class="btn btn-sm btn-light" href="' . e(url('pdf/recu.php?id=' . (int)$p['id'])) . '">' . icon('download') . ' Reçu</a>' ?></td></tr>
+        <td class="actions"><?= $an ? '<span class="badge badge-ko">Annulé</span>' : (!dl_autorise('dl_recu_pdf') ? '' : '<a class="btn btn-sm btn-light" href="' . e(url('pdf/recu.php?id=' . (int)$p['id'])) . '">' . icon('download') . ' Reçu</a>') ?></td></tr>
     <?php endforeach; ?>
     </tbody>
   </table></div>

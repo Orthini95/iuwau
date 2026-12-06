@@ -13,5 +13,5 @@ $titre_page = 'Mon emploi du temps';
 require __DIR__ . '/../includes/header.php';
 afficher_emploi(seances_etudiant($pdo, (int)$etu['filiere_id'], $etu['niveau']), true);
 ?>
-<p class="mt"><a class="btn btn-light" href="<?= e(url('pdf/emploi.php')) ?>"><?= icon('download') ?> Télécharger en PDF</a></p>
+<?php if (dl_autorise('dl_emploi_pdf')): ?><p class="mt"><a class="btn btn-light" href="<?= e(url('pdf/emploi.php')) ?>"><?= icon('download') ?> Télécharger en PDF</a></p><?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php';

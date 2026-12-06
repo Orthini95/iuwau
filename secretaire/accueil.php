@@ -22,6 +22,7 @@ require __DIR__ . '/../includes/header.php';
 </section>
 
 <div class="tiles">
+  <a class="tile" href="<?= e(url('secretaire/etudiants.php')) ?>"><span class="ic"><?= icon('user') ?></span>Étudiants<small>Payé · dû · reste</small></a>
   <a class="tile" href="<?= e(url('secretaire/paiements.php')) ?>"><span class="ic"><?= icon('wallet') ?></span>Paiements<small><?= (int)$en_attente ?> à vérifier</small></a>
   <a class="tile" href="<?= e(url('secretaire/moyens.php')) ?>"><span class="ic"><?= icon('building') ?></span>Où payer</a>
   <a class="tile" href="<?= e(url('secretaire/emplois.php')) ?>"><span class="ic"><?= icon('calendar') ?></span>Emplois du temps</a>
@@ -34,6 +35,8 @@ require __DIR__ . '/../includes/header.php';
   <div class="stat"><span class="ic"><?= icon('inbox') ?></span><div><div class="n"><?= (int)$en_attente ?></div><div class="l">Déclarations en attente</div></div></div>
 </div>
 
+<a class="card param-raccourci" href="<?= e(url('relances.php')) ?>"><?= icon('wallet') ?> <span><b>Relances de paiement</b><small>WhatsApp en un clic</small></span></a>
+<a class="card param-raccourci" href="<?= e(url('secretaire/reinitialisations.php')) ?>"><?= icon('key') ?> <span><b>Mots de passe oubliés</b><small>Générer un code quand l'administrateur est absent</small></span></a>
 <div class="card">
   <h2><?= icon('wallet') ?> Derniers paiements</h2>
   <?php if (!$derniers): ?><p class="vide">Aucun paiement enregistré.</p><?php else: ?>

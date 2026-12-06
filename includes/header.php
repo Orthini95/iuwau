@@ -26,6 +26,7 @@ $logo = logo_html();
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#1d3f9c">
+  <script src="<?= e(url('assets/theme.js')) ?>?v=<?= e(substr((string)@md5_file(__DIR__ . '/../assets/theme.js'), 0, 10)) ?>"></script>
   <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/favicon.svg')) ?>">
   <title><?= e(($titre_page ?? '') !== '' ? $titre_page . ' — ' . $sigle : $nom_univ) ?></title>
   <link rel="preload" href="<?= e(url('assets/fonts/poppins-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
@@ -82,6 +83,7 @@ $logo = logo_html();
     <div class="side-user">
       <a class="side-avatar" href="<?= e(url('profil.php')) ?>" title="Mon profil"><?= avatar($u) ?></a>
       <span class="side-user-txt"><b><?= e($u['prenom'] . ' ' . $u['nom']) ?></b><small><?= e(ROLES[$u['role']] ?? '') ?></small></span>
+      <button type="button" class="theme-bascule side-theme" data-theme-bascule title="Mode clair / sombre" aria-label="Mode clair / sombre">🌙</button>
       <a class="side-logout" href="<?= e(url('logout.php')) ?>" data-confirm="Souhaitez-vous vraiment vous déconnecter ?" data-titre="Déconnexion ?" data-oui="Se déconnecter" title="Se déconnecter"><?= icon('log-out') ?></a>
     </div>
   </aside>
@@ -89,6 +91,7 @@ $logo = logo_html();
     <header class="topbar">
       <a class="brand" href="<?= e(url(accueil_du_role($espace))) ?>"><?= $logo ?><span class="brand-txt"><b><?= e(APP_NAME) ?></b><small><?= e(ROLES[$espace] ?? '') ?></small></span></a>
       <div class="topbar-actions">
+        <button type="button" class="icon-btn theme-bascule" data-theme-bascule title="Mode clair / sombre">🌙</button>
         <a class="icon-btn bell" href="<?= e(url('notifications.php')) ?>" title="Notifications" aria-label="Notifications"><?= icon('bell') ?><?php if ($nb_notif = nb_notifications((int)$u['id'])): ?><em class="bell-n"><?= $nb_notif ?></em><?php endif; ?></a>
         <a class="avatar-link" href="<?= e(url('profil.php')) ?>" title="Mon profil"><?= avatar($u) ?></a>
         <a class="icon-btn" href="<?= e(url('logout.php')) ?>" data-confirm="Souhaitez-vous vraiment vous déconnecter ?" data-titre="Déconnexion ?" data-oui="Se déconnecter" title="Se déconnecter" aria-label="Se déconnecter"><?= icon('log-out') ?></a>

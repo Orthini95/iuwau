@@ -16,6 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('ok', 'Communiqué modifié.');
             } else {
                 $pdo->prepare('INSERT INTO communiques (titre, contenu, cible, urgent, auteur_id) VALUES (?,?,?,?,?)')->execute([$titre, $contenu, $cible, $urgent, $u['id']]);
+                require_once __DIR__ . '/../includes/webpush.php';
+                push_annonce($cible, ($urgent ? '🔴 ' : '') . $titre, $contenu);
                 flash('ok', 'Communiqué publié : il apparaît maintenant dans l\'espace des destinataires.');
             }
         } elseif ($action === 'delete') {
@@ -36,7 +38,8 @@ if (isset($_GET['edit'])) {
     $st->execute([(int)$_GET['edit']]);
     $edit = $st->fetch() ?: null;
 }
-$liste = $pdo->query('SELECT * FROM communiques ORDER BY cree_le DESC, id DESC LIMIT 100')->fetchAll();
+comm_colonnes();
+$liste = $pdo->query("SELECT c.*, CONCAT(us.prenom, ' ', us.nom) AS auteur_nom, us.role AS auteur_role FROM communiques c LEFT JOIN users us ON us.id = c.auteur_id ORDER BY c.cree_le DESC, c.id DESC LIMIT 100")->fetchAll();
 
 $titre_page = 'Communiqués';
 require __DIR__ . '/../includes/header.php';

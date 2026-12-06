@@ -52,7 +52,11 @@ function afficher_communiques(array $liste, array $non_lus = []): void
         echo '<h3>' . e($c['titre']) . '</h3><div class="date">' . e(date('d/m/Y à H:i', strtotime($c['cree_le'])));
         if ($c['urgent']) echo ' <span class="badge badge-ko">Urgent</span>';
         if ($nouveau) echo ' <span class="badge badge-ok">Nouveau</span>';
-        echo ' <span class="badge">' . e($libelle_cible[$c['cible']] ?? '') . '</span></div>';
+        echo ' <span class="badge">' . e($libelle_cible[$c['cible']] ?? '') . '</span>';
+        if (!empty($c['filiere_id'])) echo ' <span class="badge">Ma classe' . (empty($c['niveau']) ? ' (filière)' : '') . '</span>';
+        if (!empty($c['auteur_role']) && $c['auteur_role'] === 'enseignant') echo ' <span class="badge">Responsable : ' . e($c['auteur_nom'] ?? '') . '</span>';
+        if (!empty($c['auteur_role']) && $c['auteur_role'] === 'etudiant') echo ' <span class="badge">Délégué : ' . e($c['auteur_nom'] ?? '') . '</span>';
+        echo '</div>';
         echo '<p>' . e($c['contenu']) . '</p></article>';
     }
 }

@@ -43,7 +43,7 @@ if (isset($_GET['edit'])) {
 }
 $profs = $pdo->query("SELECT t.id, u.nom, u.prenom FROM enseignants t JOIN users u ON u.id = t.user_id WHERE u.statut = 'actif' ORDER BY u.nom")->fetchAll();
 $filieres = $pdo->query(
-    'SELECT f.*, (SELECT GROUP_CONCAT(CONCAT(u.prenom, \' \', u.nom) SEPARATOR \', \') FROM responsables_filiere r JOIN enseignants t ON t.id = r.enseignant_id JOIN users u ON u.id = t.user_id WHERE r.filiere_id = f.id) AS responsable, (SELECT COUNT(*) FROM etudiants e WHERE e.filiere_id = f.id) AS nb_etudiants,
+    'SELECT f.*, (SELECT GROUP_CONCAT(CONCAT(u.prenom, \' \', u.nom) SEPARATOR \', \') FROM (SELECT r.filiere_id, t.user_id FROM responsables_filiere r JOIN enseignants t ON t.id = r.enseignant_id UNION SELECT r.filiere_id, e.user_id FROM responsables_etudiants r JOIN etudiants e ON e.id = r.etudiant_id) x JOIN users u ON u.id = x.user_id WHERE x.filiere_id = f.id) AS responsable, (SELECT COUNT(*) FROM etudiants e WHERE e.filiere_id = f.id) AS nb_etudiants,
                  (SELECT COUNT(*) FROM cours c WHERE c.filiere_id = f.id) AS nb_cours
      FROM filieres f ORDER BY f.code'
 )->fetchAll();

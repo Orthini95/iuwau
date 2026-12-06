@@ -7,8 +7,9 @@ $pdo = db();
 
 $cibles = cibles_role($u['role']);
 $in = implode(',', array_fill(0, count($cibles), '?'));
-$st = $pdo->prepare("SELECT * FROM communiques WHERE cible IN ($in) ORDER BY cree_le DESC, id DESC LIMIT 100");
-$st->execute($cibles);
+[$fsql, $fpar] = comm_filtre_classe((int)$u['id'], $u['role']);
+$st = $pdo->prepare("SELECT c.*, CONCAT(us.prenom, ' ', us.nom) AS auteur_nom, us.role AS auteur_role FROM communiques c LEFT JOIN users us ON us.id = c.auteur_id WHERE c.cible IN ($in)$fsql ORDER BY c.cree_le DESC, c.id DESC LIMIT 100");
+$st->execute([...$cibles, ...$fpar]);
 $liste = $st->fetchAll();
 
 // Les communiqués non lus sont mis en évidence, puis marqués comme lus

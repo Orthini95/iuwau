@@ -33,7 +33,7 @@ require __DIR__ . '/includes/header.php';
 <div class="card membre-carte">
   <div class="membre-couverture"></div>
   <div class="membre-corps">
-    <?= avatar($m, 'avatar-profil') ?>
+    <?php $ph = upload_url($m['photo'] ?? null); ?><?php if ($ph !== ''): ?><a href="<?= e($ph) ?>" data-zoom="<?= e($ph) ?>" class="avatar-zoom" aria-label="Voir la photo"><?= avatar($m, 'avatar-profil') ?></a><?php else: ?><?= avatar($m, 'avatar-profil') ?><?php endif; ?>
     <div class="membre-nom"><h2><?= e($m['prenom'] . ' ' . $m['nom']) ?></h2>
       <p><?= $m['role'] === 'enseignant' ? 'Enseignant' : 'Étudiant(e)' ?> à l'IUWAU<?= isset($m['champs']['Filière']) ? ' · ' . e($m['champs']['Filière']) : '' ?></p></div>
     <div class="membre-chiffres"><div><b><?= $nb_pub ?></b><span>publication<?= $nb_pub > 1 ? 's' : '' ?></span></div><?php if ($nb_amis !== null): ?><div><b><?= $nb_amis ?></b><span>ami<?= $nb_amis > 1 ? 's' : '' ?></span></div><?php endif; ?></div>

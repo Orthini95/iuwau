@@ -260,7 +260,22 @@
   /* ---------- 5. Petits plus ---------- */
   /* ---------- 6. Messagerie : envoi sans recharger + nouveaux messages en direct ---------- */
   var minuteurChat = null;
+
+  /* La discussion occupe exactement la hauteur VISIBLE de l'écran (barre d'adresse, clavier) : la saisie ne disparaît plus. */
+  function ajusterChat() {
+    var c = document.querySelector('.chat'); if (!c) return;
+    if (window.innerWidth > 760) { c.style.height = ''; return; }
+    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    c.style.height = Math.round(h) + 'px';
+    c.style.bottom = 'auto';
+    var f = document.getElementById('fil'); if (f && f.scrollHeight - f.scrollTop - f.clientHeight < 200) f.scrollTop = f.scrollHeight;
+  }
+  window.addEventListener('resize', ajusterChat);
+  window.addEventListener('orientationchange', ajusterChat);
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', ajusterChat); window.visualViewport.addEventListener('scroll', function () { var c = document.querySelector('.chat'); if (c && window.innerWidth <= 760) window.scrollTo(0, 0); }); }
+
   function initialiserChat() {
+    ajusterChat();
     clearTimeout(minuteurChat);
     var zone = document.querySelector('[data-chat]');
     if (!zone) return;
@@ -315,29 +330,201 @@
       var p = zone.querySelector('.chat-presence');
       if (p && d.presence) { p.textContent = d.presence; p.classList.toggle('on', d.presence === 'en ligne'); var av = zone.querySelector('.av-pres'); if (av) av.classList.toggle('on', d.presence === 'en ligne'); }
     }
-    function actualiser() {
+    function remplacer(html) {
+      var t = document.createElement('div'); t.innerHTML = html;
+      Array.prototype.slice.call(t.children).forEach(function (n) {
+        var id = n.getAttribute('data-mid'), ex = id && fil.querySelector('[data-mid="' + id + '"]');
+        if (ex) ex.replaceWith(n);
+      });
+    }
+    var echecs = 0, bandeau = null;
+    function etatReseau(ok) {
+      if (ok) { echecs = 0; if (bandeau) { bandeau.remove(); bandeau = null; } return; }
+      if (++echecs >= 3 && !bandeau) { bandeau = document.createElement('div'); bandeau.className = 'chat-reseau'; bandeau.textContent = 'Connexion faible… nouvel essai automatique'; zone.insertBefore(bandeau, fil); }
+    }
+    function actualiser(vite) {
       clearTimeout(minuteurChat);
       if (!document.body.contains(fil)) return;
-      if (enCours || document.hidden) { minuteurChat = setTimeout(actualiser, 5000); return; }
+      if (enCours) { minuteurChat = setTimeout(actualiser, 1500); return; }
+      if (document.hidden && !vite) { minuteurChat = setTimeout(actualiser, 6000); return; }
       enCours = true;
-      fetch(base + '&json=1&apres=' + encodeURIComponent(fil.getAttribute('data-dernier') || 0), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (d) { if (ajouter(d.html, d.dernier)) bas(false); majLive(d); })
-        .catch(function () {})
-        .then(function () { enCours = false; minuteurChat = setTimeout(actualiser, 3500); });
+      var url = base + '&json=1&apres=' + encodeURIComponent(fil.getAttribute('data-dernier') || 0) + '&depuis=' + encodeURIComponent(fil.getAttribute('data-depuis') || '');
+      fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { if (r.redirected) { location.reload(); throw new Error('redirige'); } if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          if (d.maj && d.maj.length) remplacer(d.maj.join(''));
+          if (d.now) fil.setAttribute('data-depuis', d.now);
+          if (ajouter(d.html, d.dernier)) bas(false);
+          majLive(d); etatReseau(true);
+        })
+        .catch(function () { etatReseau(false); })
+        .then(function () { enCours = false; minuteurChat = setTimeout(actualiser, document.hidden ? 6000 : (echecs ? 6000 : 2500)); });
     }
+    // Retour sur l'onglet / l'application ou retour du réseau : on interroge tout de suite
+    function reveil() { if (document.body.contains(fil)) actualiser(true); }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) reveil(); });
+    window.addEventListener('online', reveil);
+    window.addEventListener('focus', reveil);
+    window.addEventListener('pageshow', reveil);
 
     separateurs();
     bas(true);
-    minuteurChat = setTimeout(actualiser, 3500);
+    minuteurChat = setTimeout(actualiser, 2500);
 
     // Signalement d'un message
-    fil.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-signaler]');
-      if (!b) return;
-      document.getElementById('signaler-mid').value = b.getAttribute('data-signaler');
+    function signalerMessage(mid) {
+      document.getElementById('signaler-mid').value = mid;
       demander('Signaler ce message ?', 'Il sera transmis à l\'administration.', 'Signaler', function () { document.getElementById('form-signaler').submit(); });
+    }
+    function csrfDuForm() { var i = document.querySelector('[data-chat-form] input[name="csrf"]') || document.querySelector('#form-signaler input[name="csrf"]'); return i ? i.value : ''; }
+    function copier(texte) {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(texte).catch(function () {}); return; }
+      var t = document.createElement('textarea'); t.value = texte; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove();
+    }
+    function reagir(mid, emoji) {
+      var fd = new FormData(); fd.append('csrf', csrfDuForm()); fd.append('action', 'reagir'); fd.append('mid', mid); fd.append('emoji', emoji);
+      fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
+        .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
+        .then(function (d) { if (d.ok) remplacer(d.html); else alert(d.erreur || 'Réaction impossible.'); })
+        .catch(function () { alert('Réaction impossible pour le moment. Vérifie ta connexion puis réessaie.'); });
+    }
+    function supprimerMessage(mid) {
+      var fd = new FormData(); fd.append('csrf', csrfDuForm()); fd.append('action', 'supprimer'); fd.append('mid', mid);
+      fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
+        .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
+        .then(function (d) { if (d.ok) remplacer(d.html); else alert(d.erreur || 'Suppression impossible.'); })
+        .catch(function () { alert('Suppression impossible pour le moment. Vérifie ta connexion puis réessaie.'); });
+    }
+    var modifMid = null;
+    function quitterModif() {
+      modifMid = null;
+      if (!form) return;
+      form.classList.remove('en-modif'); var z = form.querySelector('textarea'); if (z) { z.value = ''; z.style.height = 'auto'; }
+      var bm = zone.querySelector('.chat-modif'); if (bm) bm.remove();
+      form.classList.remove('a-texte');
+    }
+    function commencerModif(ligne) {
+      if (!form) return;
+      modifMid = ligne.getAttribute('data-mid');
+      var z = form.querySelector('textarea'); z.value = ligne.getAttribute('data-brut') || '';
+      z.dispatchEvent(new Event('input'));
+      form.classList.add('en-modif', 'a-texte');
+      var bm = zone.querySelector('.chat-modif');
+      if (!bm) { bm = document.createElement('div'); bm.className = 'chat-modif'; bm.innerHTML = '<span>✏️ Modification du message</span><button type="button">Annuler</button>'; zone.insertBefore(bm, form); bm.querySelector('button').addEventListener('click', quitterModif); }
+      z.focus();
+    }
+    // ----- Répondre à un message (comme WhatsApp) -----
+    var repMid = null;
+    function quitterReponse() {
+      repMid = null;
+      var b = zone.querySelector('.chat-reponse'); if (b) b.remove();
+      var h = form && form.querySelector('input[name="reponse"]'); if (h) h.remove();
+    }
+    function commencerReponse(ligne) {
+      if (!form || modifMid) return;
+      quitterReponse();
+      repMid = ligne.getAttribute('data-mid');
+      var nom = ligne.classList.contains('moi') ? 'Toi' : (ligne.getAttribute('data-nom') || '');
+      var txt = ligne.getAttribute('data-brut') || (ligne.querySelector('.bulle-img') ? '📷 Photo' : 'Message');
+      if (txt.length > 90) txt = txt.slice(0, 90) + '…';
+      var h = document.createElement('input'); h.type = 'hidden'; h.name = 'reponse'; h.value = repMid; form.appendChild(h);
+      var b = document.createElement('div'); b.className = 'chat-reponse';
+      var c = document.createElement('div'); c.className = 'chat-reponse-txt';
+      var n = document.createElement('b'); n.textContent = '↩️ ' + nom; var t = document.createElement('span'); t.textContent = txt;
+      c.appendChild(n); c.appendChild(t);
+      var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Annuler la réponse'); x.textContent = '✕'; x.addEventListener('click', quitterReponse);
+      b.appendChild(c); b.appendChild(x); zone.insertBefore(b, form);
+      form.querySelector('textarea').focus();
+    }
+    function allerAuMessage(mid) {
+      var l = fil.querySelector('.bulle-ligne[data-mid="' + mid + '"]'); if (!l) return;
+      l.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      l.classList.add('flash'); setTimeout(function () { l.classList.remove('flash'); }, 1600);
+    }
+    // Glisser un message vers la droite = répondre
+    (function () {
+      var x0 = 0, y0 = 0, ligne = null, fait = false;
+      fil.addEventListener('touchstart', function (e) {
+        var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; fait = false;
+        ligne = e.target.closest('.bulle-ligne'); if (ligne && ligne.classList.contains('supprime')) ligne = null;
+      }, { passive: true });
+      fil.addEventListener('touchmove', function (e) {
+        if (!ligne || fait) return;
+        var t = e.touches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+        if (dx > 0 && dy < 30) ligne.style.transform = 'translateX(' + Math.min(dx, 70) + 'px)';
+        if (dx > 64 && dy < 30) { fait = true; ligne.style.transform = ''; if (navigator.vibrate) navigator.vibrate(15); commencerReponse(ligne); }
+      }, { passive: true });
+      fil.addEventListener('touchend', function () { if (ligne) ligne.style.transform = ''; ligne = null; }, { passive: true });
+    })();
+    function ouvrirActions(ligne) {
+      var mien = ligne.classList.contains('moi'), mid = ligne.getAttribute('data-mid');
+      var texte = ligne.getAttribute('data-brut') || '';
+      var fond = document.createElement('div'); fond.className = 'feuille-fond';
+      var h = '<div class="feuille feuille-actions" role="dialog" aria-modal="true"><div class="feuille-liste">';
+      var miennes = {}; ligne.querySelectorAll('.bulle-reac.mienne').forEach(function (x) { miennes[x.getAttribute('data-reac')] = 1; });
+      h += '<div class="feuille-emojis">';
+      ['👍', '❤️', '😂', '😮', '😢', '🙏'].forEach(function (x) { h += '<button type="button" class="feuille-emo' + (miennes[x] ? ' choisi' : '') + '" data-emo="' + x + '" aria-label="Réagir ' + x + '">' + x + '</button>'; });
+      h += '</div>';
+      h += '<button type="button" class="feuille-act" data-a="repondre">↩️ Répondre</button>';
+      if (texte) h += '<button type="button" class="feuille-act" data-a="copier">📋 Copier le texte</button>';
+      if (mien && ligne.getAttribute('data-modifiable') === '1') h += '<button type="button" class="feuille-act" data-a="modifier">✏️ Modifier</button>';
+      if (mien) h += '<button type="button" class="feuille-act danger" data-a="supprimer">🗑️ Supprimer pour tous</button>';
+      if (!mien) h += '<button type="button" class="feuille-act danger" data-a="signaler">⚠️ Signaler</button>';
+      h += '<button type="button" class="feuille-act" data-a="fermer">Annuler</button></div></div>';
+      fond.innerHTML = h;
+      function fermer() { fond.remove(); document.removeEventListener('keydown', touche); }
+      function touche(e) { if (e.key === 'Escape') fermer(); }
+      document.addEventListener('keydown', touche);
+      var ouvertA = Date.now();
+      fond.addEventListener('click', function (e) {
+        if (Date.now() - ouvertA < 450) return;                       // le doigt de l'appui long ne doit pas refermer la feuille
+        if (e.target === fond) { fermer(); return; }
+        var em = e.target.closest('[data-emo]');
+        if (em) { fermer(); reagir(mid, em.getAttribute('data-emo')); return; }
+        var b = e.target.closest('[data-a]'); if (!b) return;
+        var a = b.getAttribute('data-a'); fermer();
+        if (a === 'repondre') commencerReponse(ligne);
+        else if (a === 'copier') copier(texte);
+        else if (a === 'modifier') commencerModif(ligne);
+        else if (a === 'supprimer') demander('Supprimer ce message ?', 'Il sera supprimé pour tous les membres de la discussion.', 'Supprimer', function () { supprimerMessage(mid); });
+        else if (a === 'signaler') signalerMessage(mid);
+      });
+      document.body.appendChild(fond);
+    }
+    fil.addEventListener('click', function (e) {
+      var ct = e.target.closest('[data-cite]');
+      if (ct) { allerAuMessage(ct.getAttribute('data-cite')); return; }
+      var sg = e.target.closest('[data-signaler]');
+      if (sg) { signalerMessage(sg.getAttribute('data-signaler')); return; }
+      var rc = e.target.closest('[data-reac]');
+      if (rc) { var lg = rc.closest('.bulle-ligne'); if (lg) reagir(lg.getAttribute('data-mid'), rc.getAttribute('data-reac')); return; }
     });
+    // Appui long (téléphone) ou clic droit / appui prolongé (ordinateur) = menu du message
+    (function () {
+      var minuteur = null, derniere = 0;
+      function ouvrir(ligne) { if (!ligne || ligne.classList.contains('supprime') || Date.now() - derniere < 700) return; derniere = Date.now(); if (navigator.vibrate) navigator.vibrate(12); ouvrirActions(ligne); }
+      function armer(e, ms) {
+        var cible = e.target; if (cible.closest && cible.closest('a, [data-cite], [data-reac], [data-signaler]')) return;
+        var ligne = cible.closest && cible.closest('.bulle-ligne'); if (!ligne || !cible.closest('.bulle')) return;
+        clearTimeout(minuteur); minuteur = setTimeout(function () { ouvrir(ligne); }, ms);
+      }
+      function annuler() { clearTimeout(minuteur); }
+      var x0 = 0, y0 = 0;
+      fil.addEventListener('touchstart', function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; armer(e, 450); }, { passive: true });
+      fil.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - x0) > 10 || Math.abs(t.clientY - y0) > 10) annuler(); }, { passive: true });
+      fil.addEventListener('touchend', annuler, { passive: true });
+      fil.addEventListener('touchcancel', annuler, { passive: true });
+      fil.addEventListener('mousedown', function (e) { if (e.button === 0) armer(e, 550); });
+      fil.addEventListener('mouseup', annuler); fil.addEventListener('mouseleave', annuler);
+      fil.addEventListener('contextmenu', function (e) {
+        var ligne = e.target.closest && e.target.closest('.bulle-ligne');
+        if (ligne && e.target.closest('.bulle')) { e.preventDefault(); annuler(); ouvrir(ligne); }
+      });
+    })();
+    // Groupe : afficher la liste des membres à la place de la discussion (téléphone)
+    var bm0 = document.querySelector('[data-membres]'), br0 = document.querySelector('[data-retour-chat]');
+    if (bm0) bm0.addEventListener('click', function (e) { e.preventDefault(); document.body.classList.add('voir-membres'); window.scrollTo(0, 0); });
+    if (br0) br0.addEventListener('click', function (e) { e.preventDefault(); document.body.classList.remove('voir-membres'); });
 
     if (!form) return;
     var zoneTexte = form.querySelector('textarea');
@@ -368,10 +555,11 @@
       e.preventDefault();
       if (form.dataset.envoi === '1') return;
       var texte = zoneTexte.value.trim(), photo = form.querySelector('input[type=file]');
-      if (!texte && !(photo.files && photo.files.length)) { zoneTexte.value = '👍'; texte = '👍'; }
+      if (!modifMid && !texte && !(photo.files && photo.files.length)) { zoneTexte.value = '👍'; texte = '👍'; }
       form.dataset.envoi = '1'; form.classList.add('formulaire-envoi');
       function envoyer(nouvelEssai) {
         var fd = new FormData(form); fd.append('apres', fil.getAttribute('data-dernier') || 0);
+        if (modifMid) { fd.set('action', 'modifier'); fd.set('mid', modifMid); fd.delete('image'); }
         return fetch(base, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'iuwau-chat', 'Accept': 'application/json' } })
           .then(function (r) { if (r.status === 419 || r.redirected) throw new Error('session'); return r.json(); })
           .catch(function (err) {
@@ -389,10 +577,22 @@
       envoyer(true)
         .then(function (d) {
           if (!d.ok) { alert(d.erreur || 'Envoi impossible.'); return; }
+          if (modifMid) { remplacer(d.html); quitterModif(); return; }
+          quitterReponse();
           zoneTexte.value = ''; grandir(); etat(); var pe = form.querySelector('.chat-emojis'); if (pe) pe.remove(); photo.value = ''; if (info) { info.hidden = true; }
           ajouter(d.html, d.dernier); majLive(d); bas(true);
         })
-        .catch(function () { alert('Message non envoyé. Vérifie ta connexion puis réessaie.'); })
+        .catch(function () {
+          if (modifMid) { alert('Modification impossible pour le moment. Réessaie.'); return; }
+          // Réponse illisible : le message est peut-être parti. On vérifie avant de dire « non envoyé » (évite aussi les doublons).
+          var avant = parseInt(fil.getAttribute('data-dernier') || '0', 10), envoye = texte;
+          return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { enCours = false; actualiser(true); return new Promise(function (ok) { setTimeout(ok, 1500); }); }).then(function () {
+            var mes = fil.querySelectorAll('.bulle-ligne.moi'), dern = mes[mes.length - 1];
+            var parti = dern && parseInt(dern.getAttribute('data-mid'), 10) > avant && (dern.getAttribute('data-brut') || '') === envoye;
+            if (parti) { zoneTexte.value = ''; grandir(); etat(); photo.value = ''; if (info) info.hidden = true; bas(true); }
+            else alert('Message non envoyé. Vérifie ta connexion puis réessaie.');
+          });
+        })
         .then(function () { delete form.dataset.envoi; form.classList.remove('formulaire-envoi'); zoneTexte.focus(); });
     });
   }
@@ -562,4 +762,205 @@
   barreFin();
   initialiser();
   racine.classList.add('js');
+})();
+
+/* Bouton « Imprimer / Enregistrer en PDF » (liste des étudiants) */
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('[data-imprimer]');
+  if (b) { ev.preventDefault(); window.print(); }
+});
+
+/* Clavier ouvert : on cache la barre du bas (elle remontait au-dessus du clavier) */
+(function () {
+  var champ = /^(INPUT|TEXTAREA|SELECT)$/;
+  function ouvert(el) {
+    if (!el || !champ.test(el.tagName)) return false;
+    return !/^(checkbox|radio|button|submit|file|range|color)$/i.test(el.type || '');
+  }
+  var t;
+  function maj(on) { clearTimeout(t); t = setTimeout(function () { document.body.classList.toggle('clavier', on); }, on ? 0 : 120); }
+  document.addEventListener('focusin', function (e) { if (ouvert(e.target)) maj(true); });
+  document.addEventListener('focusout', function () { maj(false); });
+  if (window.visualViewport) {
+    var h0 = window.innerHeight;
+    window.visualViewport.addEventListener('resize', function () {
+      if (window.visualViewport.height > h0 * 0.85) { h0 = Math.max(h0, window.visualViewport.height); if (!ouvert(document.activeElement)) maj(false); }
+    });
+  }
+})();
+
+/* Notifications sur le téléphone (Web Push) */
+(function () {
+  var RAC = (document.currentScript && document.currentScript.src ? document.currentScript.src : location.href).replace(/assets\/app\.js.*$/, '');
+  var connecte = !!document.querySelector('.bell');
+  var ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function u8(b64) { var p = '='.repeat((4 - b64.length % 4) % 4), s = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function b64(buf) { var s = ''; new Uint8Array(buf).forEach(function (c) { s += String.fromCharCode(c); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function info() { return fetch(RAC + 'push.php', { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('indispo'); return r.json(); }); }
+  function post(champs, jeton) { var fd = new FormData(); fd.append('csrf', jeton); for (var k in champs) fd.append(k, champs[k]); return fetch(RAC + 'push.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }); }
+  function reg() { return navigator.serviceWorker.register(RAC + 'sw.js').then(function () { return navigator.serviceWorker.ready; }); }
+
+  function enregistrer(sub, jeton) { var j = sub.toJSON(); return post({ action: 'abonner', endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, jeton); }
+
+  function activer() {
+    if (!ok) return Promise.reject(new Error('non-supporte'));
+    return Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('refuse');
+      return Promise.all([reg(), info()]);
+    }).then(function (r) {
+      var rg = r[0], inf = r[1];
+      return rg.pushManager.getSubscription().then(function (s) {
+        if (s) return s.unsubscribe().then(function () { return null; });
+        return null;
+      }).then(function () { return rg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(inf.cle) }); })
+        .then(function (sub) { return enregistrer(sub, inf.csrf); });
+    });
+  }
+  function desactiver() {
+    return navigator.serviceWorker.getRegistration(RAC + 'sw.js').then(function (rg) { return rg ? rg.pushManager.getSubscription() : null; }).then(function (s) {
+      return info().then(function (inf) { var ep = s ? s.endpoint : ''; return (s ? s.unsubscribe() : Promise.resolve()).then(function () { return post({ action: 'desabonner', endpoint: ep }, inf.csrf); }); });
+    });
+  }
+  function etat() {
+    if (!ok) return Promise.resolve('non-supporte');
+    if (Notification.permission === 'denied') return Promise.resolve('bloque');
+    if (Notification.permission !== 'granted') return Promise.resolve('inactif');
+    return navigator.serviceWorker.getRegistration(RAC + 'sw.js').then(function (rg) { return rg ? rg.pushManager.getSubscription() : null; }).then(function (s) { return s ? 'actif' : 'inactif'; });
+  }
+  var MSG = {
+    'non-supporte': 'Ce navigateur ne gère pas les notifications. Sur iPhone : ouvre le site dans Safari, « Partager » puis « Sur l’écran d’accueil », et ouvre l’app depuis l’icône. Sous Brave : réglages du navigateur → « Utiliser les services Google pour les messages push ».',
+    'bloque': 'Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (cadenas à côté de l’adresse), puis reviens ici.',
+    'inactif': 'Les notifications sont désactivées sur cet appareil.',
+    'actif': '✅ Les notifications sont activées sur cet appareil.'
+  };
+
+  // Carte du profil
+  var zone = document.querySelector('[data-push-zone]');
+  if (zone && connecte) {
+    var txt = zone.querySelector('[data-push-etat]'), bA = zone.querySelector('[data-push-activer]'), bD = zone.querySelector('[data-push-desactiver]'), bT = zone.querySelector('[data-push-test]');
+    var maj = function () { etat().then(function (e) { txt.textContent = MSG[e]; bA.hidden = e === 'actif' || e === 'non-supporte' || e === 'bloque'; bD.hidden = bT.hidden = e !== 'actif'; }); };
+    bA.addEventListener('click', function () { bA.disabled = true; activer().then(function (r) { if (r && r.ok === false) throw new Error(r.erreur || 'echec'); }).catch(function (e) { txt.textContent = e.message === 'refuse' ? 'Tu as refusé : autorise les notifications pour ce site si tu changes d’avis.' : 'Impossible d’activer (' + e.message + ').'; }).then(function () { bA.disabled = false; maj(); }); });
+    bD.addEventListener('click', function () { desactiver().then(maj); });
+    bT.addEventListener('click', function () { bT.disabled = true; info().then(function (inf) { return post({ action: 'tester' }, inf.csrf); }).then(function (r) { txt.textContent = r.ok ? 'Notification envoyée : regarde ton téléphone (quelques secondes).' : (r.erreur || 'Échec de l’envoi.'); }).catch(function () { txt.textContent = 'Échec de l’envoi.'; }).then(function () { bT.disabled = false; }); });
+    maj();
+  }
+
+  // Invitation (une fois) et resynchronisation silencieuse
+  if (connecte && ok && !zone) {
+    var refus = false; try { refus = localStorage.getItem('iuwau_push_non') === '1'; } catch (x) {}
+    if (Notification.permission === 'granted') {
+      try { if (!sessionStorage.getItem('iuwau_push_sync')) { sessionStorage.setItem('iuwau_push_sync', '1'); reg().then(function (rg) { return rg.pushManager.getSubscription(); }).then(function (s) { if (s) return info().then(function (inf) { return enregistrer(s, inf.csrf); }); }).catch(function () {}); } } catch (x) {}
+    } else if (Notification.permission === 'default' && !refus && /\/(etudiant|enseignant|admin|secretaire)\/accueil\.php/.test(location.pathname)) {
+      var main = document.querySelector('main') || document.querySelector('.content') || document.body;
+      var b = document.createElement('div'); b.className = 'card push-invite';
+      b.innerHTML = '<p><b>🔔 Reçois tes messages et annonces sur ton téléphone</b><br><span class="muted">Même quand le site est fermé. Tu peux couper quand tu veux dans « Mon profil ».</span></p><div class="btn-row"><button type="button" class="btn" data-oui>Activer</button><button type="button" class="btn btn-gris" data-non>Plus tard</button></div>';
+      main.insertBefore(b, main.firstChild);
+      b.querySelector('[data-oui]').addEventListener('click', function () { activer().catch(function () {}).then(function () { b.remove(); }); });
+      b.querySelector('[data-non]').addEventListener('click', function () { try { localStorage.setItem('iuwau_push_non', '1'); } catch (x) {} b.remove(); });
+    }
+  }
+})();
+
+/* Aperçu du fond choisi pour une publication */
+document.addEventListener('change', function (ev) {
+  var r = ev.target;
+  if (!r.matches || !r.matches('.fond-choix input')) return;
+  var f = r.closest('form'), t = f && f.querySelector('textarea');
+  if (!t) return;
+  t.className = t.className.replace(/\s*(apercu-fond|bgf-\d)/g, '');
+  if (r.value !== '0') t.className += ' apercu-fond bgf-' + (parseInt(r.value, 10) - 1);
+});
+
+/* Photo agrandie : un clic sur une photo (profil, publication) l'ouvre en grand */
+document.addEventListener('click', function (ev) {
+  var a = ev.target.closest && ev.target.closest('[data-zoom]');
+  if (!a) return;
+  ev.preventDefault();
+  var src = a.getAttribute('data-zoom');
+  var o = document.createElement('div');
+  o.className = 'zoom-photo'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Photo agrandie');
+  var im = document.createElement('img'); im.src = src; im.alt = '';
+  var x = document.createElement('button'); x.type = 'button'; x.className = 'zoom-fermer'; x.setAttribute('aria-label', 'Fermer'); x.textContent = '✕';
+  o.appendChild(im); o.appendChild(x); document.body.appendChild(o);
+  function fermer() { o.remove(); document.removeEventListener('keydown', clavier); }
+  function clavier(e) { if (e.key === 'Escape') fermer(); }
+  o.addEventListener('click', fermer); document.addEventListener('keydown', clavier);
+});
+
+/* Hors connexion + économie de données */
+(function () {
+  var RAC = (document.currentScript && document.currentScript.src ? document.currentScript.src : location.href).replace(/assets\/app\.js.*$/, '');
+  var m = /\besp-(etudiant|enseignant|admin|secretaire)\b/.exec(document.body.className);
+  var connecte = !!m && !!document.querySelector('.bell');
+
+  // 1) Service worker + pages gardées à l'avance (étudiants et enseignants, 1 fois toutes les 6 h)
+  if (connecte && 'serviceWorker' in navigator && (m[1] === 'etudiant' || m[1] === 'enseignant')) {
+    navigator.serviceWorker.register(RAC + 'sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (rg) {
+      var dernier = 0; try { dernier = parseInt(localStorage.getItem('iuwau_garde') || '0', 10); } catch (x) {}
+      if (!navigator.onLine || Date.now() - dernier < 6 * 3600 * 1000 || !rg.active) return;
+      var liste = m[1] === 'etudiant'
+        ? ['etudiant/accueil.php', 'etudiant/emploi.php', 'etudiant/notes.php', 'etudiant/presences.php', 'communiques.php', 'notifications.php']
+        : ['enseignant/accueil.php', 'enseignant/emploi.php', 'communiques.php', 'notifications.php'];
+      rg.active.postMessage({ type: 'garder', urls: liste.map(function (p) { return RAC + p; }) });
+      try { localStorage.setItem('iuwau_garde', String(Date.now())); } catch (x) {}
+    }).catch(function () {});
+  }
+  // Déconnexion : on vide aussi les pages gardées
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target;
+    if (f && f.action && /logout\.php/.test(f.action) && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'vider' });
+    try { if (f && f.action && /logout\.php/.test(f.action)) localStorage.removeItem('iuwau_garde'); } catch (x) {}
+  });
+
+  // 2) Mode économie de données : les photos des publications se chargent à la demande
+  var eco = false; try { eco = localStorage.getItem('iuwau_eco') === '1'; } catch (x) {}
+  var pix = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  function economiser(racine) {
+    if (!eco) return;
+    (racine || document).querySelectorAll('img.fil-img:not([data-eco]), .membre-grille img:not([data-eco])').forEach(function (im) {
+      im.setAttribute('data-eco', '1'); var src = im.getAttribute('src'); im.setAttribute('data-src', src); im.setAttribute('src', pix);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-light eco-btn'; b.textContent = '📷 Afficher la photo';
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); im.src = im.getAttribute('data-src'); b.remove(); });
+      im.parentNode.insertBefore(b, im);
+    });
+  }
+  economiser();
+  var zone = document.querySelector('[data-eco-zone]');
+  if (zone) {
+    var c = zone.querySelector('input[type=checkbox]'); c.checked = eco;
+    c.addEventListener('change', function () { try { localStorage.setItem('iuwau_eco', c.checked ? '1' : '0'); } catch (x) {} zone.querySelector('[data-eco-etat]').textContent = c.checked ? 'Activé : les photos s\'affichent à la demande.' : 'Désactivé.'; });
+    zone.querySelector('[data-eco-etat]').textContent = eco ? 'Activé : les photos s\'affichent à la demande.' : 'Désactivé.';
+  }
+})();
+
+/* Relances WhatsApp : on note la relance quand on clique sur le bouton */
+document.addEventListener('click', function (ev) {
+  var a = ev.target.closest && ev.target.closest('[data-relance]');
+  if (!a) return;
+  var f = document.getElementById('rel-form'); if (!f) return;
+  var fd = new FormData(f); fd.append('action', 'marquer'); fd.append('etudiant', a.getAttribute('data-relance'));
+  fetch(location.pathname + location.search, { method: 'POST', body: fd, credentials: 'same-origin', keepalive: true }).then(function () {
+    var s = document.querySelector('[data-rel-etat="' + a.getAttribute('data-relance') + '"]');
+    if (s) s.textContent = 'À l\'instant ✔';
+  }).catch(function () {});
+});
+
+/* Messagerie : la photo de profil n'apparaît qu'après le DERNIER message d'une série du même auteur */
+(function () {
+  var fil = document.getElementById('fil');
+  if (!fil || !fil.closest('.chat')) return;
+  var chat = fil.closest('.chat'), occupe = false;
+  function marquer() {
+    if (occupe) return; occupe = true;
+    var l = fil.querySelectorAll('.bulle-ligne');
+    for (var i = 0; i < l.length; i++) {
+      var n = l[i].nextElementSibling;
+      var meme = n && n.classList.contains('bulle-ligne') && n.getAttribute('data-au') === l[i].getAttribute('data-au');
+      l[i].classList.toggle('fin-serie', !meme);
+    }
+    chat.classList.add('js-series');
+    occupe = false;
+  }
+  marquer();
+  if (window.MutationObserver) new MutationObserver(marquer).observe(fil, { childList: true });
 })();

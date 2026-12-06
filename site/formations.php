@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 $pdo = db();
 $filieres = $pdo->query(
-    'SELECT f.*, (SELECT COUNT(*) FROM cours c WHERE c.filiere_id = f.id) AS nb_cours, (SELECT GROUP_CONCAT(CONCAT(u.prenom, " ", u.nom) SEPARATOR ", ") FROM responsables_filiere r JOIN enseignants t ON t.id = r.enseignant_id JOIN users u ON u.id = t.user_id WHERE r.filiere_id = f.id) AS responsable FROM filieres f ORDER BY f.code'
+    'SELECT f.*, (SELECT COUNT(*) FROM cours c WHERE c.filiere_id = f.id) AS nb_cours, (SELECT GROUP_CONCAT(CONCAT(u.prenom, " ", u.nom) SEPARATOR ", ") FROM (SELECT r.filiere_id, t.user_id FROM responsables_filiere r JOIN enseignants t ON t.id = r.enseignant_id UNION SELECT r.filiere_id, e.user_id FROM responsables_etudiants r JOIN etudiants e ON e.id = r.etudiant_id) x JOIN users u ON u.id = x.user_id WHERE x.filiere_id = f.id) AS responsable FROM filieres f ORDER BY f.code'
 )->fetchAll();
 $u = user();
 

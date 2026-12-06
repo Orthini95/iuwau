@@ -50,7 +50,7 @@ if (!param_bool('notes_publiees')) {
     </tbody>
   </table></div>
   <p class="aide mt">Moyenne du cours = CC × <?= (int)(POIDS_CC * 100) ?> % + examen × <?= (int)(POIDS_EXAMEN * 100) ?> %. Moyenne du semestre pondérée par les crédits.</p>
-  <?php if (param('bulletins_publies', '1') === '1'): ?>
+  <?php if (param('bulletins_publies', '1') === '1' && in_array(param('bulletin_semestres', 'tous'), ['tous', $semestre], true)): ?>
     <p><a class="btn" href="<?= e(url('pdf/bulletin.php?semestre=' . $semestre)) ?>"><?= icon('download') ?> Télécharger mon bulletin (PDF)</a></p>
   <?php endif; ?>
   <?php endif; ?>

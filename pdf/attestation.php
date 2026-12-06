@@ -3,7 +3,10 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/documents.php';
 $u = require_role('etudiant', 'admin');
-if ($u['role'] === 'etudiant') exiger_acces_scolarite_pdf($u, 'attestation');
+if ($u['role'] === 'etudiant') {
+    if (!dl_autorise('dl_attestation')) { http_response_code(403); exit('Le téléchargement de l\'attestation est désactivé. Rapproche-toi de l\'administration.'); }
+    exiger_acces_scolarite_pdf($u, 'attestation');
+}
 $id = $u['role'] === 'etudiant' ? etudiant_id_connecte() : (int)($_GET['id'] ?? 0);
 
 $st = db()->prepare(

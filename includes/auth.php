@@ -323,6 +323,7 @@ function require_role(string ...$roles): array
 function require_delegue(): array
 {
     $u = require_role('etudiant');
+    unset($_SESSION['_cache']);   // autorisation : toujours vérifier à neuf (pas de cache de 60 s)
     if (!est_delegue($u)) {
         journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (non délégué)', (int)$u['id']);
         http_response_code(403);
@@ -334,8 +335,9 @@ function require_delegue(): array
 /** Exige d'être responsable d'au moins une filière (ou administrateur). */
 function require_responsable(): array
 {
-    $u = require_role('enseignant', 'admin');
-    if ($u['role'] === 'enseignant' && !est_responsable($u)) {
+    $u = require_role('enseignant', 'etudiant', 'admin');
+    unset($_SESSION['_cache']);
+    if ($u['role'] !== 'admin' && !est_responsable($u)) {
         journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (non responsable)', (int)$u['id']);
         http_response_code(403);
         exit('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -386,7 +388,7 @@ function connexion_bloquee(string $identifiant): bool
     if ((int)$st->fetchColumn() >= $max) return true;
     $st = $pdo->prepare($base . ' AND ip = ?');
     $st->execute([ip_client()]);
-    if ((int)$st->fetchColumn() >= $max * 4) return true;
+    if ((int)$st->fetchColumn() >= $max * 20) return true;   // IP partagée (Wi-Fi du campus) : seuil large pour ne pas bloquer tout le monde
     $st = $pdo->prepare($base . ' AND identifiant = ?');
     $st->execute([$identifiant]);
     return (int)$st->fetchColumn() >= $max * 6;
