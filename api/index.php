@@ -24,6 +24,8 @@ function refuser(int $code): never
 }
 
 if ($chemin === '/') $chemin = '/index.php';
+if ($chemin === '/sitemap.xml') $chemin = '/sitemap.php';   // plan du site pour Google (généré)
+if ($chemin === '/robots.txt') $chemin = '/robots.php';
 if (substr($chemin, -1) === '/') $chemin .= 'index.php';
 
 // Zones jamais accessibles depuis le web

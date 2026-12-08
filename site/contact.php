@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $espace = 'site';
 $titre_page = 'Contact';
+$description_page = "Contacter l'Institut Universitaire West Africa Union à Abomey-Calavi (Bénin) : adresse, téléphone, email et horaires d'ouverture.";
 require __DIR__ . '/../includes/header.php';
 $u = user();
 ?>

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 $espace = 'site';
 $titre_page = 'À propos';
+$description_page = "Découvre l'Institut Universitaire West Africa Union : histoire, mission, valeurs et équipe de l'université à Abomey-Calavi, Bénin.";
 require __DIR__ . '/../includes/header.php';
 $valeurs = [
     ['star', 'Excellence', 'Exigence académique et accompagnement personnalisé de chaque étudiant.'],

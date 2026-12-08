@@ -13,6 +13,7 @@ if ($publique) {
 }
 $espace = 'site';
 $titre_page = 'Galerie';
+$description_page = "Galerie photos de la vie à l'Institut Universitaire West Africa Union (IUWAU) : campus, cérémonies et activités étudiantes.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero hero-small">

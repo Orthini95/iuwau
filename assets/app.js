@@ -72,6 +72,7 @@ function th(t) {
     var u;
     try { u = new URL(a.href, location.href); } catch (x) { return false; }
     if (!/^https?:$/.test(u.protocol) || !memeOrigine(u)) return false;
+    if (/\/(parametres|profil)\.php$/.test(u.pathname)) return false;   // ces pages démarrent leurs réglages (économie de données, notifications) au chargement complet
     if (u.pathname === location.pathname && u.search === location.search && u.hash) return false;  // simple ancre
     // Jamais en navigation rapide : déconnexion, fichiers, PDF, exports, impressions
     if (/(^|[?&])lang=/.test(u.search)) return false;   // changement de langue : navigation complète, jamais de préchargement
@@ -133,6 +134,7 @@ function th(t) {
     chercher(url).then(function (res) {
       if (numero !== navigationEnCours) return;                       // l'utilisateur a cliqué ailleurs entre-temps
       var u = new URL(res.url);
+      if (/\/(parametres|profil)\.php$/.test(u.pathname)) { location.href = res.url; return; }
       // Redirigé vers la connexion / l'accueil public (session finie) : on laisse le navigateur faire
       if (/\/(login|index)\.php$/.test(u.pathname) && !/\/(login|index)\.php$/.test(new URL(url).pathname)) {
         // Avant de croire que la session est finie : une vraie navigation vers la page demandée (une seule fois par page)

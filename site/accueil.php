@@ -12,6 +12,7 @@ $ecrits = param_bool('ecrits_publics') ? $pdo->query("SELECT id, titre, categori
 
 $espace = 'site';
 $titre_page = 'Accueil';
+$description_page = "Institut Universitaire West Africa Union à Abomey-Calavi (Bénin) : formations supérieures, inscriptions en ligne, vie étudiante et actualités.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero">

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 $espace = 'site';
 $titre_page = 'Confidentialité et mentions légales';
+$description_page = "Confidentialité, protection des données et mentions légales du site de l'Institut Universitaire West Africa Union.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero hero-small">

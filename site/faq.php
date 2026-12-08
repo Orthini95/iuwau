@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 $espace = 'site';
 $titre_page = 'Questions fréquentes';
+$description_page = "Questions fréquentes sur l'IUWAU : inscription, frais de scolarité, documents, emploi du temps, notes et espace étudiant.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero hero-small">

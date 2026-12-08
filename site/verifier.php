@@ -23,6 +23,7 @@ if ($code !== '') {
 
 $espace = 'site';
 $titre_page = 'Vérifier un document';
+$description_page = "Vérifier l'authenticité d'un document (attestation, relevé de notes) délivré par l'Institut Universitaire West Africa Union.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero hero-small">

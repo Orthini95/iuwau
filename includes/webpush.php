@@ -41,9 +41,15 @@ function wp_raw_pub($key): string
 /** Génère une paire de clés P-256 : [pem privé, public brut 65 octets]. */
 function wp_nouvelle_paire(): array
 {
-    $k = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+    // On ne passe plus par openssl_pkey_new() : sur Vercel openssl n'a pas de fichier de configuration et refuse de créer une clé.
+    // On fabrique la clé privée P-256 (32 octets aléatoires dans une enveloppe SEC1) ; openssl sait la relire et en déduire la clé publique.
+    $k = null; $pem = '';
+    for ($i = 0; $i < 8 && !$k; $i++) {
+        $der = "\x30\x31\x02\x01\x01\x04\x20" . random_bytes(32) . "\xa0\x0a\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07";
+        $pem = "-----BEGIN EC PRIVATE KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END EC PRIVATE KEY-----\n";
+        $k = @openssl_pkey_get_private($pem);
+    }
     if (!$k) throw new RuntimeException('openssl ne sait pas créer une clé EC');
-    openssl_pkey_export($k, $pem);
     return [$pem, wp_raw_pub($k)];
 }
 

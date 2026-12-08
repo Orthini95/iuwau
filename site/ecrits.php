@@ -12,6 +12,8 @@ if ($id && $publique) {
     $x = $st->fetch();
     if (!$x) { http_response_code(404); }
     $titre_page = $x['titre'] ?? 'Écrit introuvable';
+    if ($x) $description_page = trim((string)($x['resume'] ?? '')) ?: mb_substr(trim(strip_tags((string)($x['contenu'] ?? ''))), 0, 155);
+    else $espace_noindex = true;
     require __DIR__ . '/../includes/header.php';
     ?>
 <section class="sec"><div class="wrap">
@@ -38,6 +40,7 @@ if ($publique) {
     $liste = $st->fetchAll();
 }
 $titre_page = 'Écrits';
+$description_page = "Articles, témoignages, poèmes et discours écrits par les étudiants et les professeurs de l'Institut Universitaire West Africa Union.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero hero-small">

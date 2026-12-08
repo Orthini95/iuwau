@@ -22,13 +22,15 @@ $js_v = substr((string)@md5_file(__DIR__ . '/../assets/app.js'), 0, 10);
 $ico_v = substr((string)@md5_file(__DIR__ . '/../assets/vendor/fa/iuwau-icons.css'), 0, 10);
 $logo = logo_html();
 ?><!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= langue() === 'en' ? 'en' : 'fr' ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#1d3f9c">
   <script src="<?= e(url('assets/theme.js')) ?>?v=<?= e(substr((string)@md5_file(__DIR__ . '/../assets/theme.js'), 0, 10)) ?>"></script>
   <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/favicon.svg')) ?>">
+  <link rel="icon" type="image/png" sizes="192x192" href="<?= e(url('assets/icon-192.png')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(url('assets/icon-192.png')) ?>">
   <title><?= e(($titre_page ?? '') !== '' ? $titre_page . ' — ' . $sigle : $nom_univ) ?></title>
   <link rel="preload" href="<?= e(url('assets/fonts/poppins-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<?= e(url('assets/vendor/fa/iuwau-icons.css')) ?>?v=<?= e($ico_v) ?>">
@@ -37,7 +39,41 @@ $logo = logo_html();
   <script src="<?= e(url('assets/app.js')) ?>?v=<?= e($js_v) ?>" defer></script>
   <?php if ($espace === 'site' || $espace === 'auth') echo style_couleur(); ?>
   <?php if (!empty($GLOBALS['refresh_secondes'])): ?><meta http-equiv="refresh" content="<?= (int)$GLOBALS['refresh_secondes'] ?>"><?php endif; ?>
-  <meta name="robots" content="<?= $espace === 'site' ? 'index,follow' : 'noindex,nofollow' ?>">
+  <meta name="robots" content="<?= ($espace === 'site' || !empty($robots_page)) ? 'index,follow' : 'noindex,nofollow' ?>">
+<?php if ($espace === 'site' || !empty($robots_page)):
+    // Référencement : description, mots-clés, adresse canonique, partage (Facebook / WhatsApp / X), données structurées
+    $seo_desc = trim((string)($description_page ?? '')) ?: (trim(param('seo_description')) ?: trim($nom_univ . ' — ' . param('slogan') . '. ' . param('adresse') . '.'));
+    $seo_desc = mb_substr(preg_replace('/\s+/u', ' ', strip_tags($seo_desc)), 0, 300);
+    $seo_h = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $seo_s = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $seo_chemin = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $seo_chemin = preg_replace('#/index\.php$#', '/', $seo_chemin);
+    $seo_q = isset($_GET['id']) ? '?id=' . (int)$_GET['id'] : '';
+    $seo_url = $seo_s . '://' . $seo_h . $seo_chemin . $seo_q;
+    $seo_titre = ($titre_page ?? '') !== '' ? $titre_page . ' — ' . $sigle : $nom_univ;
+    $seo_img = $seo_s . '://' . $seo_h . url('assets/og.jpg');   // 1200×630 : WhatsApp/Facebook n'acceptent pas le SVG
+?>
+  <meta name="description" content="<?= e($seo_desc) ?>">
+<?php if (trim(param('seo_motscles')) !== ''): ?>  <meta name="keywords" content="<?= e(param('seo_motscles')) ?>">
+<?php endif; ?>
+<?php if (trim(param('google_verification')) !== ''): ?>  <meta name="google-site-verification" content="<?= e(trim(param('google_verification'))) ?>">
+<?php endif; ?>
+  <link rel="canonical" href="<?= e($seo_url) ?>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="<?= e($nom_univ) ?>">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="<?= e($seo_titre) ?>">
+  <meta property="og:description" content="<?= e($seo_desc) ?>">
+  <meta property="og:url" content="<?= e($seo_url) ?>">
+  <meta property="og:image" content="<?= e($seo_img) ?>">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<?= e($nom_univ) ?>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="<?= e($seo_img) ?>">
+  <meta name="twitter:title" content="<?= e($seo_titre) ?>">
+  <meta name="twitter:description" content="<?= e($seo_desc) ?>">
+  <script type="application/ld+json"><?= json_encode(array_filter(['@context' => 'https://schema.org', '@type' => 'CollegeOrUniversity', 'name' => $nom_univ, 'alternateName' => $sigle, 'description' => $seo_desc, 'url' => $seo_s . '://' . $seo_h . url(''), 'logo' => $seo_s . '://' . $seo_h . url('assets/icon-192.png'), 'image' => $seo_img, 'address' => ['@type' => 'PostalAddress', 'streetAddress' => param('adresse'), 'addressCountry' => 'BJ'], 'telephone' => param('telephone') ?: null, 'email' => param('email_contact') ?: null], fn($v) => $v !== null && $v !== ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<?php endif; ?>
 </head>
 <?php if ($espace === 'auth'): ?>
 <body class="auth">
@@ -98,6 +134,7 @@ $logo = logo_html();
         <a class="icon-btn lang-btn" href="<?= e(langue_lien()) ?>" title="<?= langue() === 'en' ? 'Passer en français' : 'Switch to English' ?>" aria-label="Langue / Language" hreflang="<?= langue() === 'en' ? 'fr' : 'en' ?>"><?= langue() === 'en' ? 'FR' : 'EN' ?></a>
         <button type="button" class="icon-btn theme-bascule" data-theme-bascule title="Mode clair / sombre">🌙</button>
         <a class="icon-btn bell" href="<?= e(url('notifications.php')) ?>" title="Notifications" aria-label="Notifications"><?= icon('bell') ?><?php if ($nb_notif = nb_notifications((int)$u['id'])): ?><em class="bell-n"><?= $nb_notif ?></em><?php endif; ?></a>
+        <?php if ($espace === 'etudiant'): ?><a class="icon-btn" href="<?= e(url('etudiant/scolarite.php')) ?>" title="Scolarité et paiement" aria-label="Scolarité et paiement"><?= icon('wallet') ?></a><?php endif; ?>
         <?php if (in_array($espace, ['etudiant', 'enseignant', 'secretaire'], true)): ?><a class="icon-btn" href="<?= e(url('parametres.php')) ?>" title="Paramètres" aria-label="Paramètres"><?= icon('sliders') ?></a><?php endif; ?>
         <a class="avatar-link" href="<?= e(url('profil.php')) ?>" title="Mon profil"><?= avatar($u) ?></a>
         <a class="icon-btn" href="<?= e(url('logout.php')) ?>" data-confirm="Souhaitez-vous vraiment vous déconnecter ?" data-titre="Déconnexion ?" data-oui="Se déconnecter" title="Se déconnecter" aria-label="Se déconnecter"><?= icon('log-out') ?></a>

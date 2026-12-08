@@ -1,0 +1,5 @@
+openssl_conf = openssl_init
+[openssl_init]
+[req]
+distinguished_name = req_dn
+[req_dn]

@@ -8,6 +8,7 @@ $u = user();
 
 $espace = 'site';
 $titre_page = 'Formations';
+$description_page = "Toutes les formations de l'Institut Universitaire West Africa Union (Calavi, Bénin) : filières, niveaux et cours proposés. Inscris-toi en ligne.";
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="hero hero-small">

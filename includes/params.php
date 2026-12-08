@@ -27,6 +27,10 @@ const PARAMS_DEF = [
     'ville'            => ['identite', 'Ville (pour « Fait à … »)', 'text', 'Calavi', ''],
     'adresse'          => ['identite', 'Adresse', 'text', 'Abomey-Calavi, Bénin', ''],
     'horaires'         => ['identite', 'Horaires d\'ouverture', 'text', 'Lundi – Vendredi : 8h – 17h', ''],
+    // --- Référencement Google (SEO)
+    'seo_description'  => ['site', 'Description pour Google (150 à 160 caractères)', 'text', '', 'Phrase affichée sous le titre du site dans les résultats Google. Vide = le slogan et la ville sont utilisés.'],
+    'seo_motscles'     => ['site', 'Mots-clés du site (séparés par des virgules)', 'text', 'université Bénin, université Calavi, formation supérieure Bénin, licence, master, inscription université', 'Google les utilise peu : ils servent surtout à rédiger tes textes avec les bons mots.'],
+    'google_verification' => ['site', 'Code de vérification Google Search Console', 'text', '', 'Colle seulement le code (la valeur de content="…") donné par Google quand tu ajoutes ton site.'],
     // --- Contacts
     'telephone'        => ['reseaux', 'Téléphone principal', 'text', '', ''],
     'telephone2'       => ['reseaux', 'Téléphone secondaire', 'text', '', ''],

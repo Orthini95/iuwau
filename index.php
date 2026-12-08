@@ -18,6 +18,7 @@ $comptes = appareil_comptes();
 $autre = get_str('autre') === '1' || !$comptes;
 
 $espace = 'auth';
+$robots_page = true;   // la page d'entrée du site peut apparaître dans Google
 $titre_page = '';
 require __DIR__ . '/includes/header.php';
 ?>
