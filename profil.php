@@ -36,6 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE users SET mot_de_passe = ?, mdp_a_changer = 0 WHERE id = ?')
                 ->execute([password_hash((string)$_POST['nouveau'], PASSWORD_DEFAULT), $u['id']]);
             session_regenerate_id(true);
+            oublier_connexion((int)$u['id'], true);                       // les autres appareils devront retaper le nouveau mot de passe
+            memoriser_connexion((int)$u['id'], $u['role']);
             journaliser('mdp_modifie', '');
             notifier((int)$u['id'], 'Mot de passe modifié', 'Si ce n\'est pas toi, contacte immédiatement l\'administration.', '', 'alerte');
             flash('ok', 'Mot de passe modifié.');
@@ -77,7 +79,7 @@ require __DIR__ . '/includes/header.php';
     <?php foreach ($details as $k => $v): ?><div><span><?= e($k) ?></span><b><?= e($v ?: '—') ?></b></div><?php endforeach; ?></div>
   <?php if ($u['role'] === 'etudiant'): ?>
     <div class="btn-row">
-      <a class="btn" href="<?= e(url('pdf/attestation.php')) ?>"><?= icon('download') ?> Mon attestation</a>
+<?php if ($u['role'] !== 'etudiant' || dl_autorise('dl_attestation')): ?>      <a class="btn" href="<?= e(url('pdf/attestation.php')) ?>"><?= icon('download') ?> Mon attestation</a><?php endif; ?>
       <a class="btn btn-light" href="<?= e(url('etudiant/notes.php')) ?>"><?= icon('file') ?> Mes bulletins</a>
     </div>
   <?php endif; ?>
@@ -95,8 +97,33 @@ require __DIR__ . '/includes/header.php';
   <p class="aide">Tous formats d’image, 4 Mo maximum. Elle est recadrée en carré automatiquement.</p>
 </div>
 
+<?php if ($u['role'] === 'admin'): ?>
 <div class="card">
-  <h2><?= icon('lock') ?> Changer mon mot de passe</h2>
+  <h2><?= icon('eye') ?> Apparence</h2>
+  <div class="theme-choix"><label><input type="radio" name="theme" value="auto"><span>🌓 Automatique</span></label><label><input type="radio" name="theme" value="clair"><span>☀️ Clair</span></label><label><input type="radio" name="theme" value="sombre"><span>🌙 Sombre</span></label></div>
+  <p class="aide">« Automatique » suit le réglage de ton téléphone. Le choix est gardé sur cet appareil.</p>
+</div>
+
+<div class="card" data-eco-zone>
+  <h2><?= icon('download') ?> Économie de données</h2>
+  <label class="check"><input type="checkbox"> Afficher les photos des publications seulement quand je le demande</label>
+  <p class="aide" data-eco-etat></p>
+  <p class="aide">Utile quand tu as peu de forfait internet. Tes pages principales (emploi du temps, notes, annonces) restent aussi consultables sans connexion.</p>
+</div>
+
+<div class="card" data-push-zone>
+  <h2><?= icon('bell') ?> Notifications sur mon téléphone</h2>
+  <p data-push-etat class="aide">Vérification…</p>
+  <div class="btn-row"><button type="button" class="btn" data-push-activer hidden>Activer sur cet appareil</button><button type="button" class="btn btn-light" data-push-test hidden>Envoyer un test</button><button type="button" class="btn btn-gris" data-push-desactiver hidden>Désactiver</button></div>
+  <p class="aide">Tu reçois un signal pour les nouveaux messages, les annonces, tes notes et la validation de tes paiements. Le contenu des messages n'apparaît pas sur l'écran verrouillé.</p>
+</div>
+
+<?php else: ?>
+<div class="card"><h2><?= icon('sliders') ?> Paramètres</h2><p class="aide">Thème sombre, économie de données et notifications se règlent dans la page Paramètres.</p><a class="btn btn-light" href="<?= e(url('parametres.php')) ?>">Ouvrir les paramètres</a></div>
+<?php endif; ?>
+
+<div class="card">
+  <h2 id="mdp"><?= icon("lock") ?> Changer mon mot de passe</h2>
   <form method="post" autocomplete="off">
     <?= csrf_field() ?>
     <div class="form-grid">

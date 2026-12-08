@@ -77,6 +77,90 @@ function cookie_persistant(): void
 }
 
 /**
+ * « Rester connecté » à toute épreuve (étudiants) : en plus de la session, un jeton aléatoire est gardé dans un cookie (180 jours)
+ * et son empreinte en base. Si la session disparaît (base lente, serveur redémarré, cookie de session perdu…), l'étudiant est
+ * reconnecté en silence, sans retaper son mot de passe. Supprimé par la déconnexion et par tout changement de mot de passe.
+ */
+const COOKIE_MEMO = 'IUWAUREM';
+const MEMO_SQL = "CREATE TABLE IF NOT EXISTS connexions_memorisees (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  jeton_hash CHAR(64) NOT NULL,
+  ua VARCHAR(200) NULL,
+  cree_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  vu_le TIMESTAMP NULL,
+  UNIQUE KEY (jeton_hash), INDEX (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+function memo_sur(callable $f)
+{
+    try { return $f(); }
+    catch (PDOException $ex) {
+        if ($ex->getCode() !== '42S02') throw $ex;
+        db()->exec(MEMO_SQL);
+        return $f();
+    }
+}
+
+function memo_cookie(string $valeur, int $expire): void
+{
+    if (headers_sent()) return;
+    setcookie(COOKIE_MEMO, $valeur, ['expires' => $expire, 'path' => '/', 'secure' => est_https(), 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+/** Crée le jeton à la connexion d'un étudiant. */
+function memoriser_connexion(int $uid, string $role = 'etudiant'): void
+{
+    try {
+        $jeton = bin2hex(random_bytes(32));
+        memo_sur(fn() => db()->prepare('INSERT INTO connexions_memorisees (user_id, jeton_hash, ua, vu_le) VALUES (?,?,?,NOW())')
+            ->execute([$uid, hash('sha256', $jeton), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200)]));
+        memo_cookie($uid . '.' . $jeton, time() + ($role === 'etudiant' ? CONNEXION_ETUDIANT : 86400));
+        $_COOKIE[COOKIE_MEMO] = $uid . '.' . $jeton;
+    } catch (Throwable $e) { /* sans gravité : la session normale reste active */ }
+}
+
+/** Oublie ce navigateur (déconnexion) ; $tous : tous les appareils du compte (changement de mot de passe). */
+function oublier_connexion(?int $uid = null, bool $tous = false): void
+{
+    try {
+        if ($tous && $uid) memo_sur(fn() => db()->prepare('DELETE FROM connexions_memorisees WHERE user_id = ?')->execute([$uid]));
+        elseif (preg_match('/^(\d+)\.([a-f0-9]{64})$/', (string)($_COOKIE[COOKIE_MEMO] ?? ''), $m))
+            memo_sur(fn() => db()->prepare('DELETE FROM connexions_memorisees WHERE jeton_hash = ?')->execute([hash('sha256', $m[2])]));
+    } catch (Throwable $e) {}
+    if ($tous) return;
+    memo_cookie('', time() - 3600);
+    unset($_COOKIE[COOKIE_MEMO]);
+}
+
+/** Session absente mais jeton valide : on rouvre la session de l'étudiant. */
+function restaurer_session(): void
+{
+    if (!empty($_SESSION['user'])) return;
+    if (!preg_match('/^(\d+)\.([a-f0-9]{64})$/', (string)($_COOKIE[COOKIE_MEMO] ?? ''), $m)) return;
+    try {
+        $st = memo_sur(function () use ($m) {
+            $q = db()->prepare("SELECT u.*, UNIX_TIMESTAMP(c.cree_le) AS memo_debut FROM connexions_memorisees c JOIN users u ON u.id = c.user_id
+                WHERE c.jeton_hash = ? AND u.id = ? AND u.statut <> 'suspendu'
+                AND ((u.role = 'etudiant' AND c.cree_le > (NOW() - INTERVAL 180 DAY)) OR c.cree_le > (NOW() - INTERVAL 24 HOUR))");
+            $q->execute([hash('sha256', $m[2]), (int)$m[1]]);
+            return $q->fetch();
+        });
+    } catch (Throwable $e) { return; }
+    if (!$st) { memo_cookie('', time() - 3600); return; }      // jeton inconnu ou périmé : on le retire
+    $_SESSION['user'] = [
+        'id' => (int)$st['id'], 'nom' => $st['nom'], 'prenom' => $st['prenom'], 'email' => $st['email'], 'role' => $st['role'],
+        'statut' => $st['statut'], 'motif_refus' => $st['motif_refus'] ?? null, 'photo' => $st['photo'] ?? null, 'mdp_a_changer' => (int)($st['mdp_a_changer'] ?? 0),
+    ];
+    $_SESSION['ua'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $_SESSION['debut'] = (int)$st['memo_debut'];            // les autres rôles gardent leur limite de 24 h depuis la vraie connexion
+    $_SESSION['activite'] = time();
+    memo_cookie($m[1] . '.' . $m[2], time() + ($st['role'] === 'etudiant' ? CONNEXION_ETUDIANT : 86400));
+    try { db()->prepare('UPDATE connexions_memorisees SET vu_le = NOW() WHERE jeton_hash = ?')->execute([hash('sha256', $m[2])]); } catch (Throwable $e) {}
+    journaliser('session_restauree', 'Reconnexion automatique (jeton) · ' . $st['role'] . ' · session reçue : ' . (empty($_COOKIE[session_name()]) ? 'aucune' : 'inconnue'), (int)$st['id']);
+}
+
+/**
  * Contrôles de session à chaque requête.
  *  - Étudiants : connexion mémorisée (comme Facebook), jusqu'à la déconnexion volontaire ; aucun délai d'inactivité.
  *  - Autres rôles (admin, secrétariat, enseignants) : aucun délai d'inactivité, mais reconnexion obligatoire après 24 h
@@ -84,6 +168,7 @@ function cookie_persistant(): void
  */
 function controler_session(): void
 {
+    restaurer_session();
     if (empty($_SESSION['user'])) return;
     $maintenant = time();
     $etudiant = ($_SESSION['user']['role'] ?? '') === 'etudiant';
@@ -93,15 +178,20 @@ function controler_session(): void
         if ($maintenant - (int)($_SESSION['presence_t'] ?? 0) >= 60) { require_once __DIR__ . '/messagerie.php'; presence_maj((int)$_SESSION['user']['id']); }   // « en ligne » pour la messagerie
         return;
     }
-    $ua = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
     $trop_long = ($maintenant - ($_SESSION['debut'] ?? $maintenant)) > 24 * 3600;
-    if ($trop_long || !hash_equals($_SESSION['ua'] ?? $ua, $ua)) {
-        $motif = $trop_long ? 'Ta session a duré plus de 24 h : reconnecte-toi.' : 'Session invalide : reconnecte-toi.';
-        journaliser($trop_long ? 'session_expiree' : 'session_invalide', $trop_long ? ('connecté depuis ' . round(($maintenant - ($_SESSION['debut'] ?? $maintenant)) / 3600) . ' h') : 'appareil différent', $_SESSION['user']['id'] ?? null);
+    if ($trop_long) {
+        journaliser('session_expiree', 'connecté depuis ' . round(($maintenant - ($_SESSION['debut'] ?? $maintenant)) / 3600) . ' h', $_SESSION['user']['id'] ?? null);
+        oublier_connexion();
         fermer_session();
         session_start();
-        flash('err', $motif);
+        flash('err', 'Ta session a duré plus de 24 h : reconnecte-toi.');
         return;
+    }
+    // Le navigateur (user-agent) peut varier d'une requête à l'autre sur certains PC/extensions : on le note, sans expulser.
+    $ua = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    if (!hash_equals($_SESSION['ua'] ?? $ua, $ua) && empty($_SESSION['ua_note'])) {
+        $_SESSION['ua_note'] = 1;
+        journaliser('session_ua_different', mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 150), $_SESSION['user']['id'] ?? null);
     }
     if ($maintenant - (int)($_SESSION['activite'] ?? 0) >= 60) $_SESSION['activite'] = $maintenant;   // précision d'une minute : évite de réécrire la session à chaque page
 }
@@ -146,6 +236,8 @@ function ouvrir_session(array $u): void
     $_SESSION['debut'] = $_SESSION['activite'] = time();
     unset($_SESSION['csrf']);
     if ($u['role'] === 'etudiant') cookie_persistant();
+    memoriser_connexion((int)$u['id'], $u['role']);
+    if (in_array($u['role'], ['etudiant', 'enseignant'], true)) { require_once __DIR__ . '/appareil.php'; appareil_ajouter((int)$u['id']); }   // profil gardé sur cet appareil
 }
 
 /** Page d'accueil de chaque espace. */
@@ -195,7 +287,16 @@ if (param_bool('mode_maintenance') && !in_array(basename($_SERVER['SCRIPT_NAME']
 function require_login(bool $autoriser_attente = false): array
 {
     $u = user();
+    if (!$u && (!empty($_COOKIE[session_name()]) || !empty($_COOKIE[COOKIE_MEMO]))) {
+        // Seconde chance : relire la session (lecture ratée un court instant sur une base distante), puis le jeton « rester connecté »
+        usleep(250000);
+        try { session_abort(); session_start(); restaurer_session(); } catch (Throwable $e) {}
+        $u = user();
+    }
     if (!$u) {
+        if (!empty($_COOKIE[session_name()]) || !empty($_COOKIE[COOKIE_MEMO])) {      // cookie présent mais session vide : on note pourquoi (admin → Journal)
+            journaliser('session_perdue', basename($_SERVER['SCRIPT_NAME'] ?? '') . ' | ligne:' . ($GLOBALS['IUWAU_SESSION_LIGNE'] ?? 'fichier') . ' | session:' . (empty($_COOKIE[session_name()]) ? 'non' : 'oui') . ' | jeton:' . (empty($_COOKIE[COOKIE_MEMO]) ? 'non' : 'oui') . ' | ' . ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? 'nav') . ' | ' . mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 80));
+        }
         redirect('index.php');
     }
     csrf_verifier();
@@ -228,6 +329,7 @@ function require_role(string ...$roles): array
 function require_delegue(): array
 {
     $u = require_role('etudiant');
+    unset($_SESSION['_cache']);   // autorisation : toujours vérifier à neuf (pas de cache de 60 s)
     if (!est_delegue($u)) {
         journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (non délégué)', (int)$u['id']);
         http_response_code(403);
@@ -239,8 +341,9 @@ function require_delegue(): array
 /** Exige d'être responsable d'au moins une filière (ou administrateur). */
 function require_responsable(): array
 {
-    $u = require_role('enseignant', 'admin');
-    if ($u['role'] === 'enseignant' && !est_responsable($u)) {
+    $u = require_role('enseignant', 'etudiant', 'admin');
+    unset($_SESSION['_cache']);
+    if ($u['role'] !== 'admin' && !est_responsable($u)) {
         journaliser('acces_refuse', ($_SERVER['SCRIPT_NAME'] ?? '') . ' (non responsable)', (int)$u['id']);
         http_response_code(403);
         exit('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -291,7 +394,7 @@ function connexion_bloquee(string $identifiant): bool
     if ((int)$st->fetchColumn() >= $max) return true;
     $st = $pdo->prepare($base . ' AND ip = ?');
     $st->execute([ip_client()]);
-    if ((int)$st->fetchColumn() >= $max * 4) return true;
+    if ((int)$st->fetchColumn() >= $max * 20) return true;   // IP partagée (Wi-Fi du campus) : seuil large pour ne pas bloquer tout le monde
     $st = $pdo->prepare($base . ' AND identifiant = ?');
     $st->execute([$identifiant]);
     return (int)$st->fetchColumn() >= $max * 6;

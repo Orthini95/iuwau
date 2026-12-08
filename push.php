@@ -4,7 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/webpush.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-function pj(array $d, int $code = 200): never { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
+function pj(array $d, int $code = 200): never { http_response_code($code); if (langue() === 'en' && isset($d['erreur']) && is_string($d['erreur'])) $d['erreur'] = i18n_texte($d['erreur'], i18n_dico()); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 if (empty($_SESSION['user'])) pj(['ok' => false, 'erreur' => 'connexion'], 401);
 $u = $_SESSION['user'];
 try {

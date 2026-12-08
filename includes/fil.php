@@ -57,14 +57,37 @@ function fil_sur(callable $f)
 /** Utilisateur autorisé à utiliser le fil : étudiants et enseignants (compte actif). */
 function fil_roles(): array { return ['etudiant', 'enseignant']; }
 
-/** Lignes SQL communes : posts avec auteur, compteurs et ma réaction. */
+/** Ajoute (une seule fois) les colonnes « public » et « fond » aux publications. */
+function fil_colonnes(): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (!empty($_SESSION['_fil_col'])) return $ok = true;
+    try {
+        if (!db()->query("SHOW COLUMNS FROM fil_posts LIKE 'fond'")->fetch()) {
+            db()->exec('ALTER TABLE fil_posts ADD COLUMN fond TINYINT NOT NULL DEFAULT 0, ADD COLUMN cache_profs TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN cache_admin TINYINT(1) NOT NULL DEFAULT 0');
+        }
+        $_SESSION['_fil_col'] = 1;
+        return $ok = true;
+    } catch (PDOException $e) {
+        return $ok = false;   // table pas encore créée : fil_sur() l'installera, la prochaine page migrera
+    }
+}
+
+/** Lignes SQL communes : posts avec auteur, compteurs et ma réaction. Les publications cachées aux professeurs / à l'administration disparaissent pour eux (sauf l'auteur). */
 function fil_select_posts(): string
 {
+    $aud = '';
+    if (fil_colonnes()) {
+        $r = $_SESSION['user']['role'] ?? '';
+        if ($r === 'enseignant') $aud = ' AND (p.cache_profs = 0 OR p.auteur_id = :moi)';
+        elseif ($r === 'admin') $aud = ' AND p.cache_admin = 0';
+    }
     return "SELECT p.*, u.prenom, u.nom, u.photo, u.role,
         (SELECT COUNT(*) FROM fil_reactions r WHERE r.post_id = p.id) AS nb_reac,
         (SELECT COUNT(*) FROM fil_commentaires c WHERE c.post_id = p.id AND c.supprime = 0) AS nb_com,
         (SELECT r.type FROM fil_reactions r WHERE r.post_id = p.id AND r.user_id = :moi) AS ma_reac
-      FROM fil_posts p JOIN users u ON u.id = p.auteur_id ";
+      FROM fil_posts p JOIN users u ON u.id = p.auteur_id$aud ";
 }
 
 /** Compteurs par type pour une liste de posts : [post_id => [type => n]]. */
@@ -97,35 +120,56 @@ function fil_auteur_html(array $p, bool $admin = false): string
     }
     $lien = e(url('membre.php?id=' . (int)$p['auteur_id']));
     $role = ($p['role'] ?? '') === 'enseignant' ? ' <span class="badge">Enseignant</span>' : '';
-    return '<a href="' . $lien . '" class="fil-av">' . avatar($p) . '</a><div class="msg-qui"><a href="' . $lien . '"><b>' . e($p['prenom'] . ' ' . $p['nom']) . '</b></a><small>' . e(fil_ago($p['cree_le'])) . $role . '</small></div>';
+    if ($admin) return '<span class="fil-av">' . avatar($p) . '</span><div class="msg-qui"><b>' . e($p['prenom'] . ' ' . $p['nom']) . '</b><small>' . e(fil_ago($p['cree_le'])) . '</small></div>';   // la modération ne consulte pas les profils sociaux (page réservée aux étudiants/enseignants)
+    return '<a href="' . $lien . '" class="fil-av">' . avatar($p) . '</a><div class="msg-qui"><a href="' . $lien . '"><b>' . e($p['prenom'] . ' ' . $p['nom']) . '</b></a><small>' . e(fil_ago($p['cree_le'])) . $role . ((!empty($p['cache_profs']) || !empty($p['cache_admin'])) ? ' · <span title="Visibilité restreinte">' . icon('lock') . '</span>' : '') . '</small></div>';
 }
 
 /** Carte d'une publication. $detail : page de la publication (commentaires affichés dessous). */
 function fil_carte(array $p, int $moi, array $comp, bool $admin = false, bool $detail = false): string
 {
     $id = (int)$p['id'];
+    $retour = e(basename($_SERVER['SCRIPT_NAME'] ?? 'fil.php'));
     $h = '<article class="fil-post card" id="post-' . $id . '"><div class="fil-tete">' . fil_auteur_html($p, $admin);
+    // Menu « ••• » : supprimer (auteur / admin) ou signaler
+    $menu = '';
     if ($admin) {
-        $h .= '<form method="post" class="msg-btns" action="' . e(url('admin/fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer_post"><input type="hidden" name="id" value="' . $id . '">'
-            . '<button class="btn btn-sm btn-danger" data-confirm="Supprimer cette publication ?" title="Supprimer">' . icon('trash') . '</button></form>';
+        $menu = '<form method="post" action="' . e(url('admin/fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer_post"><input type="hidden" name="id" value="' . $id . '"><button data-confirm="Supprimer cette publication ?" data-titre="Supprimer ?" data-oui="Supprimer">' . icon('trash') . ' Supprimer</button></form>';
     } elseif ((int)$p['auteur_id'] === $moi) {
-        $h .= '<form method="post" class="msg-btns" action="' . e(url('fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . e(basename($_SERVER['SCRIPT_NAME'] ?? 'fil.php')) . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '">'
-            . '<button class="btn btn-sm btn-light" data-confirm="Supprimer cette publication ?" title="Supprimer">' . icon('trash') . '</button></form>';
+        $menu = '<form method="post" action="' . e(url('fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . $retour . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '"><button data-confirm="Supprimer cette publication ?" data-titre="Supprimer ?" data-oui="Supprimer">' . icon('trash') . ' Supprimer</button></form>';
+    } else {
+        $menu = '<form method="post" action="' . e(url('fil.php')) . '">' . csrf_field() . '<input type="hidden" name="action" value="signaler"><input type="hidden" name="cible" value="post"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . $retour . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '"><button data-confirm="Il sera transmis à l\'administration." data-titre="Signaler cette publication ?" data-oui="Signaler">' . icon('triangle-exclamation') . ' Signaler</button></form>';
     }
-    $h .= '</div>';
-    if ($p['texte'] !== null && $p['texte'] !== '') $h .= '<p class="fil-texte' . (!$p['image'] && mb_strlen($p['texte']) < 110 ? ' fil-gros' : '') . '">' . nl2br(e($p['texte'])) . '</p>';
-    if ($p['image']) $h .= '<a href="' . e(url('fichier_fil.php?id=' . $id)) . '" data-dur><img class="fil-img" loading="lazy" src="' . e(url('fichier_fil.php?id=' . $id)) . '" alt="Photo de la publication"></a>';
-    $total = array_sum($comp[$id] ?? []);
-    $h .= '<div class="fil-reacs" data-post="' . $id . '">';
+    $h .= '<details class="fil-menu"><summary aria-label="Options">•••</summary><div class="fil-menu-liste">' . $menu . '</div></details></div>';
+
+    $texte = (string)($p['texte'] ?? '');
+    $fd = (int)($p['fond'] ?? 0);
+    if ($texte !== '' && !$p['image'] && (($fd === 0 && mb_strlen($texte) < 110) || ($fd > 0 && mb_strlen($texte) < 260)) && substr_count($texte, "\n") < 5) {
+        $h .= '<div class="fil-affiche bgf-' . ($fd > 0 ? $fd - 1 : $id % 6) . '"><p>' . nl2br(e($texte)) . '</p></div>';       // texte court seul : grande affiche colorée
+    } elseif ($texte !== '') {
+        $h .= '<p class="fil-texte">' . nl2br(e($texte)) . '</p>';
+    }
+    if ($p['image']) $h .= '<a href="' . e(url('fichier_fil.php?id=' . $id)) . '" data-zoom="' . e(url('fichier_fil.php?id=' . $id)) . '"><img class="fil-img" loading="lazy" src="' . e(url('fichier_fil.php?id=' . $id)) . '" alt="Photo de la publication"></a>';
+
+    $c = $comp[$id] ?? [];
+    $total = array_sum($c);
+    $nb = (int)$p['nb_com'];
+    arsort($c);
+    $emos = '';
+    foreach (array_slice(array_keys(array_filter($c)), 0, 3) as $t) $emos .= '<i>' . FIL_REACTIONS[$t] . '</i>';
+    $h .= '<div class="fil-resume" data-post="' . $id . '"><button type="button" class="fil-qui" data-qui="' . $id . '" aria-label="Voir qui a réagi"><span class="fil-emos">' . $emos . '</span><span class="fil-total">' . ($total ?: '') . '</span></button>'
+        . ($admin ? '<span class="fil-nbcom">' . ($nb ? $nb . ' commentaire' . ($nb > 1 ? 's' : '') : '') . '</span>' : '<a class="fil-nbcom" href="' . e(url('publication.php?id=' . $id)) . '">' . ($nb ? $nb . ' commentaire' . ($nb > 1 ? 's' : '') : 'Commenter') . '</a>') . '</div>';
+
+    $ma = (string)($p['ma_reac'] ?? '');
+    $dis = $admin ? ' disabled' : '';
+    $h .= '<div class="fil-bas"><div class="fil-actions" data-post="' . $id . '">'
+        . '<button type="button"' . $dis . ' class="fil-act fil-aime' . ($ma ? ' actif' : '') . '" data-reagir="' . ($ma ?: 'like') . '" data-like="1"><i>' . ($ma ? FIL_REACTIONS[$ma] : '👍') . '</i> J\'aime</button>'
+        . ($admin ? '' : '<a class="fil-act" href="' . e(url('publication.php?id=' . $id)) . '"><i>' . icon('chat') . '</i> Commenter</a>')
+        . '<button type="button"' . $dis . ' class="fil-act" data-picker="1"><i>😀</i> Réagir</button></div>';
+    $h .= '<div class="fil-picker" data-post="' . $id . '" hidden>';
     foreach (FIL_REACTIONS as $t => $emo) {
-        $n = $comp[$id][$t] ?? 0;
-        $h .= '<button type="button"' . ($admin ? ' disabled' : '') . ' class="fil-reac' . (($p['ma_reac'] ?? '') === $t ? ' actif' : '') . '" data-reagir="' . $t . '" aria-label="' . e($t) . '">' . $emo . '<span>' . ($n ?: '') . '</span></button>';
+        $h .= '<button type="button"' . $dis . ' class="fil-reac' . ($ma === $t ? ' actif' : '') . '" data-reagir="' . $t . '" data-emo="' . $emo . '" aria-label="' . e($t) . '">' . $emo . '<span>' . (($c[$t] ?? 0) ?: '') . '</span></button>';
     }
-    $h .= '</div><div class="fil-pied"><a href="' . e(url('publication.php?id=' . $id)) . '">' . icon('chat') . ' ' . (int)$p['nb_com'] . ' commentaire' . ($p['nb_com'] > 1 ? 's' : '') . '</a>';
-    if ((int)$p['auteur_id'] !== $moi && !$admin) {
-        $h .= '<form method="post" action="' . e(url('fil.php')) . '" class="fil-signal">' . csrf_field() . '<input type="hidden" name="action" value="signaler"><input type="hidden" name="cible" value="post"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . e(basename($_SERVER['SCRIPT_NAME'] ?? 'fil.php')) . '"><input type="hidden" name="membre" value="' . (int)$p['auteur_id'] . '"><button class="bulle-signaler" data-confirm="Signaler cette publication à l\'administration ?">Signaler</button></form>';
-    }
-    return $h . '</div></article>';
+    return $h . '</div></div></article>';
 }
 
 /** Traite tous les envois de formulaire du fil. Retourne vers la page d'origine. */
@@ -154,7 +198,13 @@ function fil_traiter_post(array $u): void
                     $image = "$nom.$ext";
                 }
                 if ($texte === '' && $image === null) throw new RuntimeException('Écris quelque chose ou ajoute une photo.');
-                $pdo->prepare('INSERT INTO fil_posts (auteur_id, texte, image, anonyme) VALUES (?,?,?,?)')->execute([$moi, $texte !== '' ? $texte : null, $image, post('anonyme') === '1' ? 1 : 0]);
+                $fond = max(0, min(10, (int)post("fond")));
+                if (fil_colonnes()) {
+                    $pdo->prepare('INSERT INTO fil_posts (auteur_id, texte, image, anonyme, fond, cache_profs, cache_admin) VALUES (?,?,?,?,?,?,?)')
+                        ->execute([$moi, $texte !== '' ? $texte : null, $image, post('anonyme') === '1' ? 1 : 0, $fond, post('cache_profs') === '1' ? 1 : 0, post('cache_admin') === '1' ? 1 : 0]);
+                } else {
+                    $pdo->prepare('INSERT INTO fil_posts (auteur_id, texte, image, anonyme) VALUES (?,?,?,?)')->execute([$moi, $texte !== '' ? $texte : null, $image, post('anonyme') === '1' ? 1 : 0]);
+                }
                 flash('ok', post('anonyme') === '1' ? 'Publié anonymement.' : 'Publication partagée.');
             } elseif ($action === 'supprimer') {
                 $id = (int)post('id');
@@ -210,7 +260,7 @@ function fil_traiter_post(array $u): void
         });
     } catch (RuntimeException $ex) {
         if ($image) supprimer_fichier('storage/fil/' . $image);
-        if ($ajax) { header('Content-Type: application/json; charset=utf-8'); echo json_encode(['ok' => false, 'erreur' => $ex->getMessage()]); exit; }
+        if ($ajax) { header('Content-Type: application/json; charset=utf-8'); echo json_encode(['ok' => false, 'erreur' => langue() === 'en' ? i18n_texte($ex->getMessage(), i18n_dico()) : $ex->getMessage()]); exit; }
         flash('err', $ex->getMessage());
     }
     redirect($retour);

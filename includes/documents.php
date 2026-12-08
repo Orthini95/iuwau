@@ -88,7 +88,9 @@ class UniPDF extends FPDF
     /** Convertit un texte UTF-8 en Windows-1252 (accents corrects dans le PDF). */
     public function t($texte): string
     {
-        return mb_convert_encoding((string)$texte, 'Windows-1252', 'UTF-8');
+        $texte = (string)$texte;
+        if (langue() === 'en') $texte = i18n_texte($texte, i18n_dico());   // PDF dans la langue choisie
+        return mb_convert_encoding($texte, 'Windows-1252', 'UTF-8');
     }
 
     /** Écrit une cellule avec conversion des accents. */

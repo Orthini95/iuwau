@@ -21,8 +21,17 @@ function db(): PDO
             else $options[PDO::MYSQL_ATTR_SSL_CA] = is_file('/etc/ssl/certs/ca-certificates.crt') ? '/etc/ssl/certs/ca-certificates.crt' : '/etc/pki/tls/certs/ca-bundle.crt';
         }
         try {
-            $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
-            $pdo->exec("SET time_zone = '" . date('P') . "'");   // MySQL à la même heure que PHP
+            for ($essai = 0; ; $essai++) {   // base distante : un réveil lent ne doit pas déconnecter l'utilisateur → 3 tentatives
+                try {
+                    $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+                    $pdo->exec("SET time_zone = '" . date('P') . "'");   // MySQL à la même heure que PHP
+                    break;
+                } catch (PDOException $e2) {
+                    $pdo = null;
+                    if ($essai >= 2) throw $e2;
+                    usleep($essai === 0 ? 200000 : 600000);
+                }
+            }
         } catch (PDOException $e) {
             http_response_code(500);
             exit('<h2>Connexion à la base impossible</h2><p>Vérifie que MySQL est démarré dans XAMPP, '

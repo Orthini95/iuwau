@@ -53,10 +53,10 @@ function param(string $cle, string $defaut = ''): string
 {
     static $cache = null;
     if ($cache === null) {
-        // Les réglages changent rarement : on les garde 60 s dans la session (évite une requête vers la base à chaque page).
+        // Les réglages changent rarement : on les garde 20 s dans la session (évite une requête vers la base à chaque page).
         $actif = session_status() === PHP_SESSION_ACTIVE;
         $c = $actif ? ($_SESSION['_params'] ?? null) : null;
-        if (is_array($c) && time() - (int)($c['t'] ?? 0) < 60 && is_array($c['v'] ?? null)) {
+        if (is_array($c) && time() - (int)($c['t'] ?? 0) < 20 && is_array($c['v'] ?? null)) {
             $cache = $c['v'];
         } else {
             try {
@@ -71,6 +71,9 @@ function param(string $cle, string $defaut = ''): string
     return $defaut !== '' ? $defaut : (string)(PARAMS_DEF[$cle][3] ?? '');
 }
 
+/** Téléchargement autorisé aux étudiants ? (réglage « oui/non », actif par défaut). */
+function dl_autorise(string $cle): bool { return param($cle, '1') === '1'; }
+
 /** Un réglage « oui/non » : param_bool('notes_publiees'). */
 function param_bool(string $cle): bool
 {
@@ -78,12 +81,32 @@ function param_bool(string $cle): bool
 }
 
 // ---------- Protection CSRF (empêche l'envoi de formulaires piégés) ----------
+function csrf_cle(): string
+{
+    static $cle = null;
+    if ($cle === null) $cle = hash('sha256', DB_HOST . '|' . DB_NAME . '|' . DB_PASS . '|iuwau-csrf');
+    return $cle;
+}
+
+/** Jetons acceptés pour la requête en cours. Connecté : jeton lié à l'UTILISATEUR (mois en cours ou précédent) — il survit
+ *  au renouvellement de session et aux pages gardées en cache hors ligne (sinon « Session expirée » à tort). Visiteur : lié à la session. */
+function csrf_jetons(): array
+{
+    $cle = csrf_cle(); $j = [];
+    $uid = (int)($_SESSION['user']['id'] ?? 0);
+    if ($uid) {
+        $j[] = hash_hmac('sha256', 'u' . $uid . '|' . date('Ym'), $cle);
+        $j[] = hash_hmac('sha256', 'u' . $uid . '|' . date('Ym', strtotime('first day of last month')), $cle);
+    }
+    $sid = session_id();
+    if ($sid !== '') $j[] = hash_hmac('sha256', $sid, $cle);
+    return $j;
+}
+
 function csrf_token(): string
 {
-    if (empty($_SESSION['csrf'])) {
-        $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    }
-    return $_SESSION['csrf'];
+    $j = csrf_jetons();
+    return $j[0] ?? '';
 }
 
 /** À mettre dans chaque <form method="post"> */
@@ -97,12 +120,13 @@ function csrf_verifier(): void
 {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $envoye = $_POST['csrf'] ?? '';
-        $attendu = $_SESSION['csrf'] ?? '';
-        if (!is_string($envoye) || !is_string($attendu) || $attendu === '' || !hash_equals($attendu, $envoye)) {
+        $ok = false;
+        if (is_string($envoye) && $envoye !== '') foreach (csrf_jetons() as $att) if (hash_equals($att, $envoye)) { $ok = true; break; }
+        if (!$ok) {
             // On note POURQUOI (dans le journal d'audit) pour pouvoir corriger la vraie cause
             $cause = !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 ? 'formulaire_vide_fichier_trop_lourd'
                    : (empty($_COOKIE[session_name()]) ? 'cookie_absent'
-                   : ($attendu === '' ? 'session_vide_cote_serveur' : 'jeton_different'));
+                   : (empty($_SESSION['user']) ? 'session_vide_cote_serveur' : 'jeton_different'));
             journaliser('erreur_419', $cause . ' | ' . basename($_SERVER['SCRIPT_NAME'] ?? '') . ' | ' . mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 120));
             $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
             $retour = (parse_url($ref, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '') && $ref !== '') ? $ref : url('index.php');
@@ -333,6 +357,35 @@ function cibles_role(string $role): array
     };
 }
 
+/** S'assure que les colonnes de ciblage (filière / niveau) existent sur communiques (migration automatique, une seule fois). */
+function comm_colonnes(): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (!empty($_SESSION['_comm_ok'])) return $ok = true;
+    try {
+        $c = db()->query("SHOW COLUMNS FROM communiques LIKE 'filiere_id'")->fetch();
+        if (!$c) {
+            db()->exec('ALTER TABLE communiques ADD COLUMN filiere_id INT NULL, ADD COLUMN niveau VARCHAR(10) NULL');
+        }
+        $_SESSION['_comm_ok'] = 1;
+        return $ok = true;
+    } catch (Throwable $ex) {
+        return $ok = false;
+    }
+}
+
+/** Filtre SQL supplémentaire : un étudiant ne voit que les annonces de sa classe (ou celles sans ciblage). [sql, params] */
+function comm_filtre_classe(int $user_id, string $role, string $alias = 'c'): array
+{
+    if ($role !== 'etudiant' || !comm_colonnes()) return ['', []];
+    $st = db()->prepare('SELECT filiere_id, niveau FROM etudiants WHERE user_id = ?');
+    $st->execute([$user_id]);
+    $e = $st->fetch();
+    $f = (int)($e['filiere_id'] ?? 0); $n = (string)($e['niveau'] ?? '');
+    return [" AND ($alias.filiere_id IS NULL OR ($alias.filiere_id = ? AND ($alias.niveau IS NULL OR $alias.niveau = ?)))", [$f, $n]];
+}
+
 /** Nombre de communiqués non lus (affiché en badge dans le menu). */
 function nb_non_lus(int $user_id, string $role): int
 {
@@ -341,11 +394,12 @@ function nb_non_lus(int $user_id, string $role): int
     if (!$cibles) return 0;
     if (isset($cache[$user_id])) return $cache[$user_id];
     $in = implode(',', array_fill(0, count($cibles), '?'));
+    [$fsql, $fpar] = comm_filtre_classe($user_id, $role);
     $st = db()->prepare(
-        "SELECT COUNT(*) FROM communiques c WHERE c.cible IN ($in)
+        "SELECT COUNT(*) FROM communiques c WHERE c.cible IN ($in)$fsql
          AND NOT EXISTS (SELECT 1 FROM communiques_lus l WHERE l.communique_id = c.id AND l.user_id = ?)"
     );
-    $st->execute([...$cibles, $user_id]);
+    $st->execute([...$cibles, ...$fpar, $user_id]);
     return $cache[$user_id] = (int)$st->fetchColumn();
 }
 
@@ -410,3 +464,6 @@ function mdp_oeil(string $id): string
          . '<span class="on">' . icon('eye') . '</span><span class="off">' . icon('eye-slash') . '</span>'
          . '<span class="sr-only">Afficher ou masquer le mot de passe</span></label>';
 }
+
+require_once __DIR__ . '/i18n.php';
+langue_choisir();

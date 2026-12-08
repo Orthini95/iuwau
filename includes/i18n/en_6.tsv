@@ -1,0 +1,163 @@
+. Il ne change jamais : le professeur donne chaque jour un code à 4 chiffres différent, c'est lui qui prouve la présence.	. It never changes: the teacher gives a different 4-digit code each day, and that code proves attendance.
+. Ton nom et ta photo restent toujours visibles.	. Your name and photo always stay visible.
+(filière + niveau d'étude). Les personnes nommées sont notifiées et leur espace s'adapte immédiatement.	(program + study level). Appointed people are notified and their area adapts immediately.
+(1er et 2ème, étudiants de la filière) et	(1st and 2nd, students of the program) and
+(ceux qui ont accepté ta demande) ou	(those who accepted your request) or
+, mets l'adresse réelle (ex. http://192.168.1.20/iuwau ou https://ton-domaine.bj),	, enter the real address (e.g. http://192.168.1.20/iuwau or https://your-domain.bj),
+: un téléphone ne peut pas l'atteindre. Dans	: a phone cannot reach it. In
+A → Z (tout mélangé)	A → Z (all mixed)
+A→Z, toutes filières ou par filière	A→Z, all programs or by program
+Par filière puis A → Z	By program then A → Z
+Afficher les photos des publications seulement quand je le demande	Show post photos only when I ask
+Appuie sur « WhatsApp » : la conversation s'ouvre avec le message déjà écrit, il ne reste qu'à envoyer. L'étudiant reçoit aussi un rappel dans le site et sur son téléphone.	Press “WhatsApp”: the conversation opens with the message already written, you only have to send. The student also gets a reminder on the site and on their phone.
+Articles, témoignages, poèmes et discours écrits par nos étudiants et nos professeurs.	Articles, testimonials, poems and speeches written by our students and teachers.
+Aucune photo en attente.	No photos pending.
+Banque exemple, agence de Calavi — mets le motif « Scolarité + ton matricule »	Example bank, Calavi branch — use the reason “Tuition + your student ID”
+Caisse du secrétariat	Secretariat cash desk
+Capture d'écran du SMS ou photo du bordereau (obligatoire)	Screenshot of the SMS or photo of the slip (required)
+Ces informations sont affichées aux étudiants dans « Ma scolarité » : vérifie bien les numéros.	This information is shown to students in “My tuition”: double-check the numbers.
+Cette adresse est locale : un téléphone ne pourra pas l'ouvrir. Renseigne l'adresse publique dans Paramètres (« Adresse du site pour les QR codes »).	This address is local: a phone will not be able to open it. Enter the public address in Settings (“Site address for QR codes”).
+Chaque rôle (étudiant, enseignant, secrétariat, administration) n'accède qu'aux informations nécessaires. Les mots de passe sont chiffrés, les connexions sont protégées contre les tentatives répétées et les actions sensibles sont enregistrées dans un journal d'audit. Les pièces jointes sont stockées hors d'accès public.	Each role (student, teacher, secretariat, administration) only accesses the information it needs. Passwords are encrypted, logins are protected against repeated attempts and sensitive actions are recorded in an audit log. Attachments are stored out of public access.
+Choisis ton cours et la salle où il a lieu.	Choose your course and the room where it takes place.
+Comptes secrétariat	Secretariat accounts
+Compétition, Partenariat…	Competition, Partnership…
+Connexion réussie	Login successful
+Date du souvenir	Memory date
+Description (affichée sur le site)	Description (shown on the site)
+Dépôt sur ce numéro puis déclare le paiement avec la référence reçue par SMS	Deposit to this number, then declare the payment with the reference received by SMS
+Fichier PDF ou Word (.docx) — 4 Mo max *	PDF or Word file (.docx) — 4 MB max *
+Génération de cette page :	Generation of this page:
+Recharge la page 2 ou 3 fois : la première mesure peut être plus lente (démarrage du serveur).	Reload the page 2 or 3 times: the first measurement may be slower (server start-up).
+Générer et envoyer un code à 5 chiffres	Generate and send a 5-digit code
+Générer un code quand l'administrateur est absent	Generate a code when the administrator is absent
+Incidents des dernières 24 h	Incidents in the last 24 h
+Inclure aussi les photos et pièces (fichier plus lourd, peut dépasser le temps maximum sur Vercel)	Also include photos and documents (heavier file, may exceed the maximum time on Vercel)
+L'adresse du site est	The site address is
+L'annonce apparaît dans « Annonces » de chaque étudiant concerné (avec ton nom comme auteur). Limite : 5 par jour.	The announcement appears in “Announcements” of every student concerned (with your name as author). Limit: 5 per day.
+Le plan gratuit de TiDB Cloud offre quelques Go : surveille la taille de la base si les étudiants envoient beaucoup de photos.	TiDB Cloud's free plan offers a few GB: monitor the database size if students upload many photos.
+Le secrétariat encaisse et vérifie les paiements, gère les moyens de paiement et consulte les emplois du temps. Ses comptes ne peuvent être créés que par l'administrateur.	The secretariat collects and checks payments, manages payment methods and views timetables. Its accounts can only be created by the administrator.
+Les camarades la voient toujours. En anonyme, ton nom est caché aux étudiants mais l'administration peut le retrouver en cas d'abus ; si quelqu'un signale une publication cachée, l'administration pourra la consulter. Pas d'insultes ni de contenu illégal.	Classmates always see it. When anonymous, your name is hidden from students but the administration can find it in case of abuse; if someone reports a hidden post, the administration can view it. No insults or illegal content.
+Les conflits de salle, de professeur ou de classe sont détectés automatiquement.	Room, teacher or class conflicts are detected automatically.
+Les exploits apparaissent sur la page « Exploits » du site public.	Achievements appear on the “Achievements” page of the public site.
+Les responsables de filière (2 au maximum) et les délégués se nomment dans	Program heads (2 at most) and representatives are appointed in
+Les versements d'un étudiant remplissent les tranches dans l'ordre. Les frais annuels de la filière sont la somme des tranches (actuellement	A student's payments fill the installments in order. A program's annual fees are the sum of its installments (currently
+Les étudiants concernés le trouvent dans « Documents ». Pour exiger un paiement avant l'accès :	Students concerned find it in “Documents”. To require a payment before access:
+Les étudiants scannent le QR collé sur la porte de la salle et tapent ce code : leur heure d'arrivée est enregistrée.	Students scan the QR stuck on the room's door and type this code: their arrival time is recorded.
+Matricule de l'étudiant	Student's ID
+Mots à garder : {prenom} {reste} {tranche} {echeance}	Words to keep: {prenom} {reste} {tranche} {echeance}
+Ne pas remplir	Leave empty
+Niveaux proposés : L1, L2, L3, M1, M2	Available levels: L1, L2, L3, M1, M2
+Nom (ex. MTN MoMo, Ecobank)	Name (e.g. MTN MoMo, Ecobank)
+Nom du groupe	Group name
+Numéro de compte / de téléphone	Account / phone number
+Ouvre une séance d'arrivée pour les professeurs : ils saisissent le code (annoncé au secrétariat) dans leur page « Mon arrivée ».	Opens an arrival session for teachers: they enter the code (announced at the secretariat) on their “My arrival” page.
+PDF ou image (tous formats), 4 Mo maximum. Le fichier est stocké de façon privée : seuls le secrétariat et toi pouvez le voir.	PDF or image (any format), 4 MB maximum. The file is stored privately: only the secretariat and you can see it.
+Paiement en espèces au secrétariat : le reçu est établi sur place	Cash payment at the secretariat: the receipt is issued on the spot
+Paiements déclarés à confirmer	Declared payments to confirm
+Pas de téléphone ? L'administration ou la secrétaire peut enregistrer ton arrivée à la main. Pour faire pointer	No phone? The administration or the secretary can record your arrival by hand. To check in
+Photo (tous formats d’image)	Photo (any image format)
+Photo (tous formats d’image, 6 Mo max)	Photo (any image format, 6 MB max)
+Photo d'identité obligatoire	ID photo required
+Poids du contrôle continu (%)	Weight of continuous assessment (%)
+Pointage : réseaux autorisés (facultatif)	Check-in: allowed networks (optional)
+Principale SECRÉTAIRE	Main SECRETARY
+Principale Secrétaire	Main Secretary
+Secrétaire Principale	Main Secretary
+Quand une personne demande un code, clique sur « Générer le code » puis transmets-le (WhatsApp, appel, en personne). Elle le saisit sur la page « Mot de passe oublié » avec son email.	When a person requests a code, click “Generate the code” then pass it on (WhatsApp, call, in person). They enter it on the “Forgot password” page with their email.
+Référence (obligatoire sauf espèces)	Reference (required except cash)
+Référence de la transaction	Transaction reference
+Réponse à un commentaire —	Reply to a comment —
+Résumé (une phrase)	Summary (one sentence)
+Seuls les étudiants de SIL la voient (et reçoivent la notification sur leur téléphone s'ils l'ont activée).	Only SIL students see it (and receive the phone notification if they enabled it).
+Ton compte professeur est actif. L'administration t'a attribué la responsabilité de la filière SIL.	Your teacher account is active. The administration has assigned you responsibility for the SIL program.
+Ton inscription est validée : tu peux consulter tes notes, ton emploi du temps et ta scolarité.	Your registration is approved: you can view your grades, timetable and tuition.
+Ton paiement n'est comptabilisé qu'	Your payment is only counted
+Tous formats d’image, 4 Mo maximum. Elle est recadrée en carré automatiquement.	Any image format, 4 MB maximum. It is automatically cropped to a square.
+Tu nommes ici	You appoint here
+Tu représentes ta filière : tu suis la discipline, annonces aux étudiants, reçois les rapports des délégués.	You represent your program: you follow discipline, make announcements to students and receive representatives' reports.
+Télécharge le PDF, puis envoie-le dans le groupe WhatsApp ou la communauté de la classe.	Download the PDF, then send it in the class WhatsApp group or community.
+Télécharge toutes les données (comptes, notes, paiements, messages…) dans un fichier .sql à garder en lieu sûr (clé USB, Drive). Les sessions, jetons et clés secrètes ne sont pas inclus. Fais-le au moins chaque semaine.	Download all data (accounts, grades, payments, messages…) in a .sql file to keep in a safe place (USB key, Drive). Sessions, tokens and secret keys are not included. Do it at least every week.
+Un QR code fixe par salle	One fixed QR code per room
+Une connexion que tu ne reconnais pas ? Change ton mot de passe et préviens l'administration.	A login you don't recognize? Change your password and notify the administration.
+Génie Civil (GC)	Civil Engineering (GC)
+Systèmes Informatiques et Logiciels (SIL)	Computer Systems and Software (SIL)
+affiché par l'administration : ton heure d'arrivée est enregistrée.	displayed by the administration: your arrival time is recorded.
+après vérification	after verification
+code à 4 chiffres	4-digit code
+comme motif. Après le paiement, garde le SMS ou le bordereau et déclare ton paiement ci-dessous.	as the reason. After payment, keep the SMS or slip and declare your payment below.
+d'imprimer les affiches.	to print the posters.
+dans des fichiers	in files
+dans les dossiers du site	in the site's folders
+de ton téléphone et touche le lien (connecte-toi si besoin).	of your phone and tap the link (log in if needed).
+de ton téléphone et vise ce QR code, puis touche le lien (connecte-toi si besoin).	of your phone and point it at this QR code, then tap the link (log in if needed).
+donné par ton professeur : ton heure d'arrivée est enregistrée.	given by your teacher: your arrival time is recorded.
+par le secrétariat, qui le compare au relevé. Une référence ne peut être utilisée qu'une seule fois. Pour un paiement en espèces, va directement au secrétariat.	by the secretariat, which compares it with the statement. A reference can only be used once. For a cash payment, go directly to the secretariat.
+s'affiche : dis-le à la classe.	appears: tell the class.
+tes étudiants	your students
+tous	all
+tout le monde	everyone
+un seul QR code, imprimé une fois et collé sur la porte	a single QR code, printed once and stuck on the door
+« Délai d'accès » : accorde à un étudiant non soldé l'accès aux rubriques bloquées jusqu'à une date (laisse vide puis OK pour retirer).	“Access grace period”: gives an unpaid student access to locked sections until a date (leave empty then OK to remove).
+À DÉCOCHER avant la vraie mise en service.	UNTICK before going live.
+Étudiant(s) non soldé(s)	Student(s) not fully paid
+— Aucune / autre —	— None / other —
+Aucun	None
+Aucune	None
+Date de l'événement	Event date
+Pour gérer la scolarité, l'Institut Universitaire West Africa Union enregistre : identité, coordonnées, filière et niveau, notes, présences, paiements (et preuves jointes) et, si tu les fournis, photo de profil et pièces de ton dossier.	To manage tuition, the West Africa Union University Institute records: identity, contact details, program and level, grades, attendance, payments (and attached proofs) and, if you provide them, profile photo and documents from your file.
+Les étudiants sont invités à régler la deuxième tranche de la scolarité avant la fin du mois de décembre.	Students are invited to pay the second tuition installment before the end of December.
+Les enseignants sont priés de saisir les notes de contrôle continu avant le 30 novembre.	Teachers are asked to enter continuous assessment grades before November 30.
+Les examens du premier semestre débuteront le lundi 8 décembre 2026. Les convocations seront affichées une semaine avant.	First-semester exams will begin on Monday, December 8, 2026. Notices will be posted one week before.
+Remise des notes de contrôle continu	Submission of continuous assessment grades
+Réunion filière	Program meeting
+Mon espace	My space
+Mon parcours	My path
+Mon compte	My account
+Les filières où tu es responsable ou enseignant. Seuls les étudiants actifs apparaissent.	Programs where you are head or teacher. Only active students appear.
+Les filières où tu es responsable. Seuls les étudiants actifs apparaissent.	Programs where you are head. Only active students appear.
+Seuls les étudiants actifs apparaissent.	Only active students appear.
+Les filières où tu es responsable ou enseignant	Programs where you are head or teacher
+Ces informations sont affichées aux étudiants dans « Ma scolarité »	This information is shown to students in “My tuition”
+Student(s) not fully paid	Student(s) not fully paid
+Un texte d'exemple à remplacer par le vrai mot de la direction.	Sample text to replace with the management's real message.
+Pour gérer la scolarité,	To manage tuition,
+enregistre : identité, coordonnées, filière et niveau, notes, présences, paiements (et preuves jointes) et, si tu les fournis, photo de profil et pièces de ton dossier.	records: identity, contact details, program and level, grades, attendance, payments (and attached proofs) and, if you provide them, profile photo and documents from your file.
+Inscriptions des étudiants ouvertes	Student registrations open
+Candidatures des professeurs ouvertes	Teacher applications open
+Requête « réglages »	“settings” query
+Requête « utilisateurs »	“users” query
+GC — Génie Civil	GC — Civil Engineering
+SIL — Systèmes Informatiques et Logiciels	SIL — Computer Systems and Software
+MICROBIO — Microbiologie	MICROBIO — Microbiology
+Génie Civil	Civil Engineering
+QR code est collé sur la porte	QR code is stuck on the door
+Abomey-Calavi, Bénin	Abomey-Calavi, Benin
+Baccalauréat D 2026	Baccalaureate D 2026
+1er responsable de la filière	1st head of the program
+2ème responsable de la filière	2nd head of the program
+Entre ton adresse email : tu recevras un code à 5 chiffres.	Enter your email address: you will receive a 5-digit code.
+L'administration te transmettra ton code (WhatsApp, appel ou en personne).	The administration will give you your code (WhatsApp, call or in person).
+J'ai déjà un code	I already have a code
+Créer un compte	Create an account
+Créer un compte étudiant(e)	Create a student account
+validée par l'administration	approved by the administration
+avant l'accès à ton espace.	before access to your area.
+Filière souhaitée	Desired program
+Dernier diplôme (ex. Baccalauréat D 2024)	Latest degree (e.g. Baccalaureate D 2024)
+Téléphone du tuteur	Guardian's phone
+Type de pièce justificative	Type of supporting document
+Photo d'identité (tous formats d'image)	ID photo (any image format)
+Maximum 4 Mo. Les photos HEIC d'iPhone doivent être converties en JPG.	Maximum 4 MB. iPhone HEIC photos must be converted to JPG.
+Cette pièce n'est visible que par l'administration. Elle sert à vérifier ton identité. Maximum 4 Mo.	This document is visible only to the administration. It is used to verify your identity. Maximum 4 MB.
+Confirmer le mot de passe	Confirm password
+Je certifie que ces informations sont exactes. Je sais qu'une fausse déclaration entraîne le refus ou la suppression du compte.	I certify that this information is accurate. I know that a false declaration leads to refusal or deletion of the account.
+Tu peux demander l'accès, la correction ou la suppression de tes données en écrivant à	You can request access to, correction or deletion of your data by writing to
+Saisis le code reçu (valable 30 minutes).	Enter the code you received (valid for 30 minutes).
+Code à 5 chiffres	5-digit code
+Changer le mot de passe	Change the password
+Confidentialité	Privacy
+Une autre question ? Contacte-nous	Another question? Contact us
+ou en te présentant au secrétariat, conformément à la réglementation applicable en matière de protection des données personnelles.	or by visiting the secretariat, in accordance with the applicable data protection regulations.
+· Génie Civil	· Civil Engineering
+étudiant(s)	student(s)
+Par La Direction	By Management

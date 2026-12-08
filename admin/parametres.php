@@ -59,6 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $titre_page = 'Paramètres';
 require __DIR__ . '/../includes/header.php';
 ?>
+<a class="card param-raccourci" href="<?= e(url('admin/reinitialisations.php')) ?>"><?= icon('key') ?> <span><b>Mots de passe oubliés</b><small>Générer et envoyer un code à 5 chiffres</small></span></a>
+<a class="card param-raccourci" href="<?= e(url('admin/push_test.php')) ?>"><?= icon('bell') ?> <span><b>Notifications téléphone</b><small>Tester que le serveur sait les envoyer</small></span></a>
 <nav class="param-nav" aria-label="Sections des paramètres">
   <?php foreach (GROUPES_PARAMS as $g => [$lib, $ic]): ?><a href="#<?= e($g) ?>"><?= icon($ic) ?> <?= e($lib) ?></a><?php endforeach; ?>
 </nav>

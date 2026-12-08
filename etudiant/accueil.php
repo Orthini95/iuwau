@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/vues.php';
 $u = require_role('etudiant');
 $pdo = db();
 $eid = etudiant_id_connecte();
+rappel_tranche($pdo, $u);
 
 $st = $pdo->prepare('SELECT e.*, f.code AS filiere_code, f.nom AS filiere_nom FROM etudiants e JOIN filieres f ON f.id = e.filiere_id WHERE e.id = ?');
 $st->execute([$eid]);
@@ -54,8 +55,8 @@ if ($restrictions): ?>
 </div>
 
 <div class="tiles">
-  <a class="tile" href="<?= e(url('pdf/attestation.php')) ?>"><span class="ic"><?= icon('download') ?></span>Mon attestation<small>PDF</small></a>
-  <?php if (param('bulletins_publies', '1') === '1'): ?>
+<?php if (dl_autorise('dl_attestation')): ?>  <a class="tile" href="<?= e(url('pdf/attestation.php')) ?>"><span class="ic"><?= icon('download') ?></span>Mon attestation<small>PDF</small></a><?php endif; ?>
+  <?php if (param('bulletins_publies', '1') === '1' && in_array(param('bulletin_semestres', 'tous'), ['tous', 'S1'], true)): ?>
   <a class="tile" href="<?= e(url('pdf/bulletin.php?semestre=S1')) ?>"><span class="ic"><?= icon('file') ?></span>Bulletin S1<small>PDF</small></a>
   <?php endif; ?>
   <a class="tile" href="<?= e(url('etudiant/presences.php')) ?>"><span class="ic"><?= icon('check-sq') ?></span>Mes présences</a>

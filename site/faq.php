@@ -16,7 +16,7 @@ $q = [
   ['Comment payer ma scolarité ?', 'Paie par l\'un des moyens indiqués dans « Scolarité » (Mobile Money, banque ou espèces au secrétariat), puis déclare le paiement avec la preuve (capture du SMS ou bordereau). Le secrétariat le vérifie et te délivre un reçu PDF.'],
   ['Comment pointer ma présence ?', 'Scanne le QR code affiché à la porte de la salle avec l\'appareil photo de ton téléphone, puis saisis le code à 4 chiffres donné par l\'enseignant pour la séance.'],
   ['Où trouver mon attestation, mon bulletin, mon emploi du temps ?', 'Dans ton espace étudiant : chaque document est téléchargeable en PDF. L\'authenticité d\'une attestation peut être vérifiée par un tiers sur la page « Vérifier une attestation ».'],
-  ['Mes données sont-elles protégées ?', 'Oui. Consulte notre page <a href="<?= e(url(\'site/confidentialite.php\')) ?>">Confidentialité</a>.'],
+  ['Mes données sont-elles protégées ?', 'Oui. Consulte notre page <a href="' . e(url('site/confidentialite.php')) . '">Confidentialité</a>.'],
 ];
 foreach ($q as [$qq, $r]): ?>
   <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px"><?= e($qq) ?></h3><p class="muted" style="margin:0"><?= strpos($r, '<a ') !== false ? $r : e($r) ?></p></div>

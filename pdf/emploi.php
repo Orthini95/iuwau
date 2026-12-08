@@ -11,7 +11,10 @@ require_once __DIR__ . '/../includes/vues.php';
 $u = require_role('etudiant', 'enseignant', 'admin', 'secretaire');
 $pdo = db();
 
-if ($u['role'] === 'etudiant') exiger_acces_scolarite_pdf($u, 'emploi');
+if ($u['role'] === 'etudiant') {
+    if (!dl_autorise('dl_emploi_pdf')) { http_response_code(403); exit('Le téléchargement PDF de l\'emploi du temps est désactivé. Consulte-le à l\'écran.'); }
+    exiger_acces_scolarite_pdf($u, 'emploi');
+}
 $titre = 'EMPLOI DU TEMPS'; $sous = ''; $seances = []; $nom = 'Emploi_du_temps';
 
 if ($u['role'] === 'enseignant' || ($u['role'] === 'admin' && (int)($_GET['prof'] ?? 0) > 0) || ($u['role'] === 'secretaire' && (int)($_GET['prof'] ?? 0) > 0)) {

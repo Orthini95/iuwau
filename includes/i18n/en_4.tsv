@@ -1,0 +1,388 @@
+%. Laisse vide une note qui n'existe pas encore.	%. Leave a grade empty if it does not exist yet.
+%. Moyenne du semestre pondérée par les crédits ; un cours est validé à partir de	%. Semester average weighted by credits; a course is passed from
+(marqué à la main)	(marked by hand)
+(non délégué)	(not a representative)
+(vide = inchangé)	(empty = unchanged)
+). Ouvre ton emploi du temps.	). Open your timetable.
+). Ton reçu est dans Ma scolarité.	). Your receipt is in My tuition.
+). Vérifie le montant.	). Check the amount.
+, atteste par la présente que :	, hereby certifies that:
+, avec ton matricule et ton attestation d'inscription	, with your student ID and registration certificate
+. Il/elle a été notifié(e).	. They have been notified.
+. Pense à régler ta scolarité.	. Remember to pay your tuition.
+. Tu pourras discuter dès qu'elle sera acceptée.	. You can chat as soon as it is accepted.
+. Un espace « Délégué » est disponible dans ton menu.	. A “Representative” area is available in your menu.
+. Un espace « Responsable » est disponible dans ton menu : annonces, surveillance, rapports des délégués, liste des étudiants.	. A “Head” area is available in your menu: announcements, monitoring, representatives' reports, student list.
+0 = aucune restriction. 1 = 1re tranche payée, 2 = 1re + 2e tranche, etc. 4 = scolarité soldée. Le montant exact vient du tableau « Échéancier » de chaque filière.	0 = no restriction. 1 = 1st installment paid, 2 = 1st + 2nd installment, etc. 4 = tuition fully paid. The exact amount comes from each program's “Payment schedule” table.
+0 = aucune restriction. Les fichiers partagés (cours, supports) restent bloqués tant que cette tranche n'est pas payée.	0 = no restriction. Shared files (courses, materials) stay locked until this installment is paid.
+0 = règle par tranche (ci-dessus).	0 = per-installment rule (above).
+0 = règle par tranche.	0 = per-installment rule.
+0 = règle par tranche. Si renseignée, elle est prioritaire.	0 = per-installment rule. If filled in, it takes priority.
+2ème	2nd
+Accès aux notes : tranche minimale à avoir payée	Access to grades: minimum installment to have paid
+Accès refusé.	Access denied.
+Accès restreint :	Restricted access:
+Accès restreint : paie d'abord	Restricted access: pay first
+Accès réservé	Restricted access
+Cette liste est réservée au délégué de classe, aux enseignants et à l'administration.	This list is reserved for the class representative, teachers and the administration.
+Cette page est réservée au délégué de classe nommé par l'administration.	This page is reserved for the class representative appointed by the administration.
+Cette page est réservée aux responsables de filière.	This page is reserved for program heads.
+Accès à l'emploi du temps : tranche minimale	Access to the timetable: minimum installment
+Action effectuée.	Action done.
+Active l'extension GD de PHP (php.ini : extension=gd) pour envoyer ce type d'image.	Enable PHP's GD extension (php.ini: extension=gd) to upload this type of image.
+Activé : si aucune signature n'est enregistrée ci-dessous, le document imprimé contient un espace « Signature et cachet » : l'étudiant passe au secrétariat pour les faire apposer.	Enabled: if no signature is saved below, the printed document contains a “Signature and stamp” space: the student goes to the secretariat to have them applied.
+Administrateur du groupe	Group administrator
+Adresse du site pour les QR codes	Site address for QR codes
+Adresse que les téléphones peuvent atteindre, ex. http://192.168.1.20/iuwau (sur XAMPP, « localhost » ne marche pas depuis un téléphone). Vide = adresse détectée.	Address that phones can reach, e.g. http://192.168.1.20/iuwau (on XAMPP, “localhost” does not work from a phone). Empty = detected address.
+Adresses IP ou débuts d'adresse du campus, séparés par des virgules (ex. 197.234., 41.74.12.5). Si rempli, le pointage n'est accepté que depuis ces réseaux : impossible de pointer de chez soi. Vide = pas de restriction.	Campus IP addresses or address prefixes, separated by commas (e.g. 197.234., 41.74.12.5). If filled in, attendance is only accepted from these networks: impossible to check in from home. Empty = no restriction.
+Afficher les chiffres clés sur l'accueil	Show key figures on the home page
+Afficher les comptes de démonstration sur la page de connexion	Show demo accounts on the login page
+Afficher les écrits sur le site	Show writings on the site
+Affiches QR à imprimer	QR posters to print
+Affiché	Shown
+Affiché sur la page « À propos » s'il est rempli.	Shown on the “About” page if filled in.
+Affiché sur le site et en en-tête de tous les documents PDF.	Shown on the site and in the header of all PDF documents.
+Affichées sur la page « À propos ».	Shown on the “About” page.
+Ajourné	Deferred
+Ajournée	Deferred
+Ajouter un compte :	Add an account:
+Ajouter une tranche	Add an installment
+Aller à Ma scolarité	Go to My tuition
+Annonce de ta filière :	Your program's announcement:
+Annonce du délégué :	Representative's announcement:
+Annonce envoyée aux étudiants concernés.	Announcement sent to the students concerned.
+Annonce envoyée à	Announcement sent to
+Annonce supprimée.	Announcement deleted.
+Annuler ce pointage (suspect ou erreur)	Cancel this check-in (suspicious or mistaken)
+Annulé	Cancelled
+Année invalide.	Invalid year.
+Apparaît sous la signature.	Appears under the signature.
+Après ce délai, le QR code ne marque plus la présence.	After this delay, the QR code no longer marks attendance.
+Après un paiement, déclare-le dans ton espace étudiant avec la capture du SMS ou du bordereau : le secrétariat le vérifie et te délivre un reçu.	After a payment, declare it in your student area with a screenshot of the SMS or the slip: the secretariat checks it and issues you a receipt.
+Arrivée après ce délai = retard.	Arrival after this delay = late.
+Arrivée des enseignants —	Teachers' arrival —
+Arrivées	Arrivals
+Attestation d'inscription : téléchargement autorisé	Registration certificate: download allowed
+Attestation indisponible : inscription non validée ou étudiant introuvable.	Certificate unavailable: registration not approved or student not found.
+Aucun communiqué pour le moment.	No notices yet.
+Aucun cours disponible.	No courses available.
+Aucun cours défini pour ce semestre.	No course defined for this semester.
+Aucun envoi accepté : réactive les notifications puis réessaie.	No delivery accepted: re-enable notifications and try again.
+Aucun motif indiqué.	No reason given.
+Aucun pointage ouvert dans «	No attendance session open in “
+Aucun étudiant actif trouvé avec «	No active student found with “
+Aucun étudiant inscrit dans cette classe.	No student registered in this class.
+Aucune filière ne t'est rattachée pour le moment.	No program is assigned to you yet.
+Aucune pièce.	No document.
+Aucune preuve jointe (capture ou bordereau).	No proof attached (screenshot or slip).
+Aucune preuve.	No proof.
+Aucune publication pour le moment. Sois le premier à publier !	No posts yet. Be the first to post!
+Aucune séance programmée pour le moment.	No session scheduled yet.
+Auteur réel :	Real author:
+Autre pièce	Other document
+Baccalauréat ou diplôme équivalent ; 2 photos d'identité ; copie de la pièce d'identité ; acte de naissance ; frais d'inscription (1re tranche).	Baccalaureate or equivalent diploma; 2 ID photos; copy of ID; birth certificate; registration fees (1st installment).
+Bonjour {prenom}, il reste {reste} à payer pour {tranche} ({echeance}). Merci de régulariser dès que possible. IUWAU	Hello {prenom}, {reste} remains to be paid for {tranche} ({echeance}). Please settle as soon as possible. IUWAU
+Bonjour, voici ton code IUWAU pour changer ton mot de passe :	Hello, here is your IUWAU code to change your password:
+Bulletin PDF : semestre téléchargeable	Report card PDF: downloadable semester
+Bulletin de notes : les étudiants peuvent le télécharger en PDF	Report card: students can download it as PDF
+Candidatures des professeurs ouvertes	Teacher applications open
+Carte d'identité (CNI)	ID card (CNI)
+Carte d'identité, acte de naissance, relevé du bac… (visible par l'administration seulement).	ID card, birth certificate, baccalaureate transcript… (visible to the administration only).
+Catégorie invalide.	Invalid category.
+Ce bulletin n'est pas disponible au téléchargement. Rapproche-toi de l'administration.	This report card is not available for download. Contact the administration.
+Ce compte est suspendu. Contacte l'administration.	This account is suspended. Contact the administration.
+Ce compte n'est plus actif. Contacte l'administration.	This account is no longer active. Contact the administration.
+Ce cours n'est pas celui de ta classe (	This course is not your class's (
+Ce fichier n'est pas un vrai PDF.	This file is not a real PDF.
+Ce fichier n'est pas un vrai document Word (.docx).	This file is not a real Word document (.docx).
+Ce fichier n'est pas une image lisible. Envoie une photo (JPG, PNG, WebP, GIF…) ou, pour une pièce, un PDF. Les photos HEIC d'iPhone doivent d'abord être converties en JPG.	This file is not a readable image. Send a photo (JPG, PNG, WebP, GIF…) or, for a document, a PDF. iPhone HEIC photos must first be converted to JPG.
+Ce format d'image n'est pas accepté ici : envoie un JPG, un PNG, un WebP ou un GIF.	This image format is not accepted here: send a JPG, PNG, WebP or GIF.
+Ce mot de passe est trop courant. Choisis-en un autre.	This password is too common. Choose another one.
+Ce pointage est réservé aux enseignants.	This check-in is reserved for teachers.
+Ce pointage est réservé aux étudiants de la classe.	This check-in is reserved for the class's students.
+Ce serveur ne gère pas les notifications téléphone.	This server does not support phone notifications.
+Cet élément a déjà été traité.	This item has already been processed.
+Cet étudiant a déjà eu 2 déclarations refusées ou plus ces 90 derniers jours.	This student has already had 2 or more declarations declined in the last 90 days.
+Cet étudiant est déjà responsable de cette filière.	This student is already head of this program.
+Cette adresse email est déjà utilisée.	This email address is already in use.
+Cette demande a déjà été traitée.	This request has already been processed.
+Cette déclaration a déjà été traitée.	This declaration has already been processed.
+Cette page n'existe pas ou a été déplacée.	This page does not exist or has been moved.
+Cette personne est déjà pointée.	This person is already checked in.
+Cette personne n'a rien rendu visible.	This person has not made anything visible.
+Cette rubrique est bloquée tant que la tranche demandée n'est pas réglée. Paye au secrétariat ou par Mobile Money / virement (moyens indiqués dans « Ma scolarité »), puis déclare ton paiement.	This section is locked until the required installment is paid. Pay at the secretariat or by Mobile Money / transfer (methods shown in “My tuition”), then declare your payment.
+Cette référence a déjà été enregistrée.	This reference has already been recorded.
+Cette référence de transaction a déjà servi pour un autre paiement : vérifie avant de confirmer (refuse-la si c'est un doublon).	This transaction reference was already used for another payment: check before confirming (decline it if it is a duplicate).
+Cette référence de transaction est déjà enregistrée. Si tu penses à une erreur, contacte le secrétariat.	This transaction reference is already recorded. If you think it is a mistake, contact the secretariat.
+Cette séance de pointage est fermée ou n'a pas encore commencé.	This check-in session is closed or has not started yet.
+Cette valeur existe déjà (doublon : code, email ou matricule).	This value already exists (duplicate: code, email or student ID).
+Change les boutons et le bandeau du site public.	Changes the buttons and banner of the public site.
+Cherche un camarade dans la barre ci-dessus pour lui envoyer une invitation.	Search for a classmate in the bar above to send them an invitation.
+Chiffrement puis déchiffrement	Encryption then decryption
+Choisis au moins un ami à ajouter. Tu ne peux ajouter que tes amis.	Choose at least one friend to add. You can only add your friends.
+Choisis la place : 1er ou 2ème responsable.	Choose the seat: 1st or 2nd head.
+Choisis le type de pièce justificative.	Choose the type of supporting document.
+Choisis un de tes cours.	Choose one of your courses.
+Choisis une date à venir.	Choose an upcoming date.
+Choisis une filière.	Choose a program.
+Choisis une photo.	Choose a photo.
+Clé d'accès du personnel (administrateur / secrétariat)	Staff access key (administrator / secretariat)
+Clés du site (VAPID)	Site keys (VAPID)
+Code d'invitation incorrect.	Incorrect invitation code.
+Code d'invitation pour les professeurs	Invitation code for teachers
+Code de vérification :	Verification code:
+Code envoyé par email	Code sent by email
+Code incorrect. Demande le code du jour à ton professeur.	Incorrect code. Ask your teacher for today's code.
+Code invalide ou expiré. Redemande un code.	Invalid or expired code. Request a new code.
+Code mot de passe généré par le secrétariat	Password code generated by the secretariat
+Code à 4 chiffres	4-digit code
+Code, intitulé et filière sont obligatoires.	Code, title and program are required.
+Codes mot de passe	Password codes
+Commentaire supprimé.	Comment deleted.
+Communiqué modifié.	Notice updated.
+Communiqué publié : il apparaît maintenant dans l'espace des destinataires.	Notice published: it now appears in the recipients' area.
+Communiqué supprimé.	Notice deleted.
+Compte du secrétaire modifié.	Secretary account updated.
+Compte supprimé.	Account deleted.
+Compte validé :	Account approved:
+Conditions d'admission et pièces à fournir	Admission requirements and documents to provide
+Conflit : ce professeur donne déjà un autre cours (	Conflict: this teacher already teaches another course (
+Conflit : la classe	Conflict: the class
+Conflit : la salle «	Conflict: the room “
+Connecte-toi au réseau Wi-Fi de l'université pour pointer (ou demande à ton professeur de te marquer).	Connect to the university Wi-Fi to check in (or ask your teacher to mark you).
+Connecte-toi pour pointer ta présence.	Log in to mark your attendance.
+Contact retiré.	Contact removed.
+Contenu signalé	Reported content
+Contribution publiée	Contribution published
+Contribution refusée	Contribution declined
+Contrôle	Check
+Couleur principale du site	Site main color
+Cours ajouté.	Course added.
+Cours modifié.	Course updated.
+Cours ou date introuvable.	Course or date not found.
+Cours supprimé (ainsi que ses notes, séances et fiches).	Course deleted (along with its grades, sessions and sheets).
+Cours, jour et horaires sont obligatoires.	Course, day and times are required.
+Dans la base (Vercel)	In the database (Vercel)
+Date de naissance invalide.	Invalid date of birth.
+Date invalide.	Invalid date.
+Demande acceptée. Vous pouvez discuter.	Request accepted. You can chat.
+Demande d'inscription étudiant(e)	Student registration request
+Demande de code à l'administration	Code request to the administration
+Demande envoyée ! Elle sera examinée par l'administration.	Request sent! It will be reviewed by the administration.
+Demande envoyée à	Request sent to
+Demande refusée	Request declined
+Demande refusée : le motif a été envoyé.	Request declined: the reason has been sent.
+Demande refusée.	Request declined.
+Dernière relance	Last reminder
+Des méthodes et des outils modernes pour apprendre autrement.	Modern methods and tools to learn differently.
+Directeur des Études	Director of Studies
+Document généré par	Document generated by
+Document publié.	Document published.
+Document supprimé.	Document deleted.
+Documents de cours : somme minimale à avoir payée (FCFA)	Course documents: minimum amount to have paid (FCFA)
+Documents de cours : tranche minimale à avoir payée	Course documents: minimum installment to have paid
+Donne un nom au groupe (60 caractères maximum).	Give the group a name (60 characters maximum).
+Donne un nom à la salle (60 caractères maximum).	Give the room a name (60 characters maximum).
+Donne un nom à la tranche (ex. « 1re tranche »).	Give the installment a name (e.g. “1st installment”).
+Donne un sujet à ton rapport (150 caractères maximum).	Give your report a subject (150 characters maximum).
+Donne un titre (150 caractères maximum).	Give a title (150 characters maximum).
+Donne un titre au document.	Give the document a title.
+Donne un titre à ta photo (150 caractères maximum).	Give your photo a title (150 characters maximum).
+Donne un titre à ton annonce (150 caractères maximum).	Give your announcement a title (150 characters maximum).
+Donne un titre à ton écrit.	Give your writing a title.
+Dossier temporaire manquant sur le serveur.	Temporary folder missing on the server.
+Doucement : réessaie dans une minute.	Slow down: try again in a minute.
+Doucement : trop de messages en une minute.	Slow down: too many messages in one minute.
+Durée d'ouverture d'un pointage QR (minutes)	Duration a QR check-in stays open (minutes)
+Durée du blocage (minutes)	Lockout duration (minutes)
+Décision	Decision
+Déclaration envoyée. Le secrétariat va la vérifier et tu seras notifié(e). Tu n'as rien d'autre à faire.	Declaration sent. The secretariat will check it and you will be notified. Nothing else to do.
+Déclaration refusée : l'étudiant a été prévenu.	Declaration declined: the student has been informed.
+Décoche pendant la saisie des notes.	Untick during grade entry.
+Décoche pour bloquer le téléchargement des bulletins (l'administration garde l'accès).	Untick to block report card downloads (the administration keeps access).
+Décoche pour fermer les inscriptions.	Untick to close registrations.
+Décoche pour les rendre consultables seulement par le personnel.	Untick to make them viewable by staff only.
+Décoche pour masquer la rubrique « Documents » aux étudiants et enseignants.	Untick to hide the “Documents” section from students and teachers.
+Décoche pour retirer le PDF de l'attestation aux étudiants.	Untick to remove the certificate PDF for students.
+Décoche pour retirer le bouton « Télécharger le prospectus » du site public.	Untick to remove the “Download the prospectus” button from the public site.
+Décris la situation (15 à 2000 caractères).	Describe the situation (15 to 2000 characters).
+Décris les faits (1000 caractères maximum).	Describe the facts (1000 characters maximum).
+Délai accordé	Grace period granted
+Délai accordé jusqu'au	Grace period granted until
+Délai retiré.	Grace period removed.
+Délégué :	Representative:
+Délégué nommé pour	Representative appointed for
+Délégué retiré(e).	Representative removed.
+Désactivée	Disabled
+EMPLOI DU TEMPS	TIMETABLE
+Email, mot de passe ou profil incorrect.	Incorrect email, password or profile.
+Emploi du temps : somme minimale à avoir payée (FCFA)	Timetable: minimum amount to have paid (FCFA)
+Emploi du temps : téléchargement PDF autorisé	Timetable: PDF download allowed
+Emploi du temps modifié	Timetable updated
+Emploi du temps validé le	Timetable approved on
+En dessous, l'étudiant apparaît dans la liste « À surveiller ».	Below this, the student appears in the “To watch” list.
+Envoi interrompu : réessaie.	Upload interrupted: try again.
+Envoie une photo (JPG, PNG, HEIC…).	Send a photo (JPG, PNG, HEIC…).
+Envoyé	Sent
+Erreur de base de données.	Database error.
+Erreur du serveur	Server error
+Erreur pendant l'envoi du fichier.	Error while uploading the file.
+Ex. 2026-2027. Utilisée à chaque nouvelle inscription.	E.g. 2026-2027. Used for every new registration.
+Ex. 50000 : l'étudiant qui a payé moins de 50 000 FCFA ne voit pas ses notes. 0 = on utilise plutôt la règle « tranche minimale » ci-dessus. Si les deux sont remplies, la somme en FCFA passe en premier.	E.g. 50000: a student who paid less than 50,000 FCFA does not see their grades. 0 = use the “minimum installment” rule above instead. If both are filled in, the FCFA amount comes first.
+Ex. : Arrêté d'autorisation n° …	E.g.: Authorization decree no. …
+Ex. Cours de réseaux — chapitre 1	E.g. Networks course — chapter 1
+Ex. Salle A1, Amphithéâtre	E.g. Room A1, Amphitheater
+Ex. « S1 » : seul le bulletin du semestre 1 est disponible pour les étudiants.	E.g. “S1”: only the semester 1 report card is available to students.
+Exigence académique et accompagnement personnalisé de chaque étudiant.	Academic rigor and personalized support for every student.
+Exiger un caractère spécial dans les mots de passe	Require a special character in passwords
+Exiger une capture / photo du reçu pour un paiement déclaré	Require a screenshot / photo of the receipt for a declared payment
+Exploit ajouté : il apparaît sur le site.	Achievement added: it now appears on the site.
+Exploit modifié.	Achievement updated.
+Exploit supprimé.	Achievement deleted.
+FICHE DE PRÉSENCE	ATTENDANCE SHEET
+Fait à	Done at
+Fiche de présence enregistrée.	Attendance sheet saved.
+Filière ajoutée.	Program added.
+Filière introuvable.	Program not found.
+Filière invalide.	Invalid program.
+Filière modifiée.	Program updated.
+Filière supprimée.	Program deleted.
+Fin de ta délégation	End of your representation
+Fonction du Directeur des Études	Director of Studies' title
+Fonction du signataire principal	Main signatory's title
+Format d'image non pris en charge par le serveur. Réessaie avec un JPG ou un PNG.	Image format not supported by the server. Try again with a JPG or PNG.
+Formats acceptés : PDF ou Word (.docx).	Accepted formats: PDF or Word (.docx).
+Frais de scolarité :	Tuition fees:
+Générer tous les bulletins (un seul PDF)	Generate all report cards (single PDF)
+Il est valable	It is valid
+Il faut avoir réglé au total	You must have paid a total of
+Impossible d'enregistrer l'image.	Unable to save the image.
+Impossible d'enregistrer le fichier sur le serveur.	Unable to save the file on the server.
+Impossible d'enregistrer le fichier.	Unable to save the file.
+Incident grave signalé	Serious incident reported
+Indique la référence de la transaction (reçue par SMS ou sur le bordereau).	Enter the transaction reference (received by SMS or on the slip).
+Indique le motif de l'annulation (5 caractères minimum).	Enter the reason for cancellation (5 characters minimum).
+Indique le motif du refus : la personne le verra.	Enter the reason for declining: the person will see it.
+Indique le sexe.	Select the gender.
+Indique ta spécialité.	Enter your specialty.
+Inscription validée ✔	Registration approved ✔
+Intitulé du cours	Course title
+Je soussigné(e),	I, the undersigned,
+Joins une capture d'écran du SMS de confirmation ou une photo du bordereau.	Attach a screenshot of the confirmation SMS or a photo of the slip.
+L'emploi du temps reste consultable à l'écran.	The timetable can still be viewed on screen.
+L'envoi automatique par email est actif.	Automatic email sending is active.
+L'envoi automatique par email n'est pas configuré : les codes passent par toi.	Automatic email sending is not configured: codes go through you.
+L'examen compte pour le reste (100 − CC).	The exam counts for the rest (100 − CA).
+L'heure de fin doit être après l'heure de début.	The end time must be after the start time.
+La note de passage est sur 20.	The pass mark is out of 20.
+La photo d'identité est obligatoire.	The ID photo is required.
+La pièce justificative est obligatoire.	The supporting document is required.
+La place de	The seat of
+La présente attestation est délivrée à l'intéressé	This certificate is issued to the person concerned
+La rubrique Documents est désactivée.	The Documents section is disabled.
+La scolarité de cet étudiant est déjà soldée.	This student's tuition is already fully paid.
+La tranche «	The installment “
+Le Directeur	The Director
+Le Directeur des Études	The Director of Studies
+Le Secrétariat	The Secretariat
+Le code et le nom sont obligatoires.	The code and name are required.
+Le délégué doit être un étudiant actif de cette classe (	The representative must be an active student of this class (
+Le fichier dépasse	The file exceeds
+Le fichier est trop gros.	The file is too large.
+Le message doit faire de 10 à 400 caractères.	The message must be 10 to 400 characters long.
+Le message doit faire de 5 à 2000 caractères.	The message must be 5 to 2000 characters long.
+Le message ne peut pas être vide : utilise « Supprimer » pour l'enlever.	The message cannot be empty: use “Delete” to remove it.
+Le montant doit être supérieur à 0.	The amount must be greater than 0.
+Le montant dépasse ce qu'il te reste à payer (	The amount exceeds what you have left to pay (
+Le mot de passe actuel est incorrect.	The current password is incorrect.
+Le mot de passe doit aussi contenir un caractère spécial (par exemple @ # ! ?).	The password must also contain a special character (for example @ # ! ?).
+Le mot de passe doit contenir au moins $min caractères, avec des lettres et des chiffres.	The password must contain at least $min characters, with letters and digits.
+Le mot de passe est réinitialisé par l'administration. Écris-nous via la page Contact (ou passe au secrétariat) avec ton nom et ton matricule : un mot de passe provisoire te sera remis et tu devras le changer à la connexion.	The password is reset by the administration. Write to us via the Contact page (or visit the secretariat) with your name and student ID: a temporary password will be given to you and you will have to change it on login.
+Le nom et le numéro de compte sont obligatoires.	The name and account number are required.
+Le nom et le prénom sont obligatoires.	The last name and first name are required.
+Le nom, le sigle et l'année académique sont obligatoires.	The name, acronym and academic year are required.
+Le nouveau mot de passe doit être différent de l'ancien.	The new password must be different from the old one.
+Le poids du contrôle continu ne peut pas dépasser 100 %.	The weight of continuous assessment cannot exceed 100%.
+Le pointage concerne les étudiants et les professeurs.	Check-in applies to students and teachers.
+Le prospectus n'est pas disponible pour le moment. Contacte le secrétariat.	The prospectus is not available at the moment. Contact the secretariat.
+Le responsable doit être un étudiant actif de cette filière (	The head must be an active student of this program (
+Le site est en maintenance. Merci de revenir dans quelques instants.	The site is under maintenance. Please come back in a few moments.
+Le titre et la description sont obligatoires.	The title and description are required.
+Le titre et le contenu sont obligatoires.	The title and content are required.
+Le téléchargement PDF de l'emploi du temps est désactivé. Consulte-le à l'écran.	PDF download of the timetable is disabled. View it on screen.
+Le téléchargement de l'attestation est désactivé. Rapproche-toi de l'administration.	Certificate download is disabled. Contact the administration.
+Le téléchargement des documents est désactivé.	Document download is disabled.
+Le téléchargement des reçus est désactivé. Demande ton reçu au secrétariat.	Receipt download is disabled. Ask the secretariat for your receipt.
+Les contributions des étudiants et professeurs se valident depuis ton espace.	Student and teacher contributions are approved from your area.
+Les contributions sont fermées pour le moment.	Contributions are closed at the moment.
+Les crédits doivent être entre 1 et 30.	Credits must be between 1 and 30.
+Les deux mots de passe ne sont pas identiques.	The two passwords do not match.
+Les fichiers envoyés sont trop lourds (maximum 4 Mo en tout). Choisis une photo ou une pièce plus légère, puis recommence.	The uploaded files are too heavy (4 MB maximum in total). Choose a lighter photo or document, then try again.
+Les filières où tu es responsable	Programs where you are head
+Les frais ne peuvent pas être négatifs.	Fees cannot be negative.
+Les notes doivent être comprises entre 0 et 20.	Grades must be between 0 and 20.
+Les notes ne sont pas encore publiées. Reviens bientôt.	Grades are not published yet. Come back soon.
+Les notifications fonctionnent sur ce téléphone ✅	Notifications work on this phone ✅
+Les étudiants peuvent télécharger les fichiers partagés	Students can download shared files
+Lien de la communauté WhatsApp	WhatsApp community link
+Limite atteinte : 5 annonces par jour. Réessaie demain.	Limit reached: 5 announcements per day. Try again tomorrow.
+Longueur minimale des mots de passe	Minimum password length
+Ma filière ·	My program ·
+Marqué à la main	Marked by hand
+Masqué	Hidden
+Matricule introuvable (ou compte non actif). Vérifie le matricule de l'étudiant.	Student ID not found (or account not active). Check the student's ID.
+Matricule ou e-mail de l'étudiant	Student's ID or email
+Mauvais code	Wrong code
+Membre retiré.	Member removed.
+Mention en bas des documents	Footer note on documents
+Merci ! Ta proposition sera publiée après validation de l'administration.	Thank you! Your suggestion will be published after approval by the administration.
+Merci ! Ton message a bien été envoyé.	Thank you! Your message has been sent.
+Merci ! Ton message a bien été envoyé. Nous te répondrons rapidement.	Thank you! Your message has been sent. We will reply quickly.
+Merci : l'administration va examiner ce contenu.	Thank you: the administration will review this content.
+Merci : le message a été transmis à l'administration.	Thank you: the message has been forwarded to the administration.
+Merci de patienter quelques secondes avant d'envoyer un autre message.	Please wait a few seconds before sending another message.
+Message affiché pendant l'attente de validation	Message shown while awaiting approval
+Message affiché à l'étudiant restreint	Message shown to the restricted student
+Message de relance enregistré.	Reminder message saved.
+Message signalé	Message reported
+Message supprimé	Message deleted
+Message supprimé.	Message deleted.
+Message trop long (2000 caractères maximum).	Message too long (2000 characters maximum).
+Mode debug désactivé	Debug mode disabled
+Mode maintenance (seul l'administrateur accède au site)	Maintenance mode (only the administrator can access the site)
+Modifier l'exploit	Edit the achievement
+Modifier l'écrit	Edit the writing
+Modifier l'étudiant	Edit the student
+Modifier la filière	Edit the program
+Modifier la tranche	Edit the installment
+Modifier le communiqué	Edit the notice
+Modifier le cours	Edit the course
+Modifier le professeur	Edit the teacher
+Modifier le secrétaire	Edit the secretary
+Montant reçu :	Amount received:
+Montant supérieur au reste à payer (	Amount greater than the remaining balance (
+Mot de passe changé. Tu peux te connecter.	Password changed. You can log in.
+Mot de passe modifié	Password changed
+Mot de passe modifié.	Password changed.
+Mot de passe réinitialisé par code	Password reset by code
+Motif du refus	Reason for declining
+Moyen de paiement ajouté.	Payment method added.
+Moyen de paiement supprimé.	Payment method deleted.
+Moyenne du cours = contrôle continu ×	Course average = continuous assessment ×
+Moyenne du semestre	Semester average
+Même principe : l'étudiant en dessous voit le montant à payer d'abord.	Same principle: a student below this sees the amount to pay first.
+NON (les images sont gardées telles quelles)	NO (images are kept as they are)
+Niveau ou sexe invalide.	Invalid level or gender.
+Nom de fichier invalide.	Invalid file name.
+Nom du Directeur des Études	Director of Studies' name
+Nom du responsable du secrétariat	Secretariat head's name
+Nom du signataire principal	Main signatory's name
+Nom et prénoms	Full name
+Nom, matricule, email…	Name, ID, email…
+Nom, prénom et email sont obligatoires.	Last name, first name and email are required.
+Nom, prénom, email et filière sont obligatoires.	Last name, first name, email and program are required.
+Nomination : délégué de classe	Appointment: class representative
+Non configuré (codes par l'admin)	Not configured (codes via the admin)
+Nos filières et frais de scolarité	Our programs and tuition fees
+Note de passage (sur 20)	Pass mark (out of 20)
+Vérification du document	Document verification

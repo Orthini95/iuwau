@@ -1,0 +1,80 @@
+/^Bonjour (.+?) 👋$/u	Hello $1 👋
+/^Quoi de neuf, (.+?) \?$/u	What's new, $1?
+/^Écrire à (.+)$/u	Write to $1
+/^Supprimer (.+?) \? Ses notes et paiements seront aussi supprimés\.$/u	Delete $1? Their grades and payments will also be deleted.
+/^Supprimer (.+?) \? Ses cours resteront sans enseignant\.$/u	Delete $1? Their courses will have no teacher.
+/^Supprimer le cours (.+?) \? Les notes, séances et fiches liées seront supprimées\.$/u	Delete course $1? Linked grades, sessions and sheets will be deleted.
+/^Supprimer la filière (.+?) \?$/u	Delete program $1?
+/^Supprimer (ce|cet|cette) (.+?) \?$/u	Delete this $2?
+/^Ma classe \((.+?)\)$/u	My class ($1)
+/^Mes annonces \((\d+)\)$/u	My announcements ($1)
+/^Mes amis \((\d+)\) et groupes$/u	My friends ($1) and groups
+/^Tous \((\d+)\)$/u	All ($1)
+/^Liste des étudiants \((\d+)\)$/u	Student list ($1)
+/^Liste des cours \((\d+)\)$/u	Course list ($1)
+/^Liste des filières \((\d+)\)$/u	Program list ($1)
+/^Liste des professeurs \((\d+)\)$/u	Teacher list ($1)
+/^Salles \((\d+)\)$/u	Rooms ($1)
+/^Photos \((\d+)\)$/u	Photos ($1)
+/^Écrits \((\d+)\)$/u	Writings ($1)
+/^Toutes les séances \((\d+)\)$/u	All sessions ($1)
+/^(\d+) non lu\(s\)$/u	$1 unread
+/^(\d+) étudiants?(\(s\))?$/u	$1 student(s)
+/^\((\d+) étudiants?\)$/u	($1 students)
+/^(\d+) nouveau\(x\) communiqué\(s\)\.$/u	$1 new notice(s).
+/^(\d+) cours au programme$/u	$1 course(s) in the program
+/^(.+?) · (\d+) crédits$/u	$1 · $2 credits
+/^(\d+) crédits$/u	$1 credits
+/^(\d+) commentaires?$/u	$1 comment(s)
+/^(\d+) à vérifier$/u	$1 to verify
+/^(\d+) délégué par classe$/u	$1 representative per class
+/^(\d+) responsables par filière$/u	$1 heads per program
+/^Page (\d+) \/ (\d+)$/u	Page $1 / $2
+/^il y a (\d+) min$/u	$1 min ago
+/^il y a (\d+) h$/u	$1 h ago
+/^il y a (\d+) j$/u	$1 d ago
+/^vu il y a (\d+) min$/u	seen $1 min ago
+/^vu il y a (\d+) h$/u	seen $1 h ago
+/^vu il y a (\d+) j$/u	seen $1 d ago
+/^en ligne$/u	online
+/^(\d[\d  ]*) FCFA reçus \((REC-\d+)\)\. Ton reçu est dans Ma scolarité\.$/u	$1 FCFA received ($2). Your receipt is in My tuition.
+/^Ton paiement de (.+?) FCFA est enregistré \(reçu (REC-\d+)\)\.$/u	Your payment of $1 FCFA is recorded (receipt $2).
+/^(.+?) déclare (.+?) FCFA \((.+?)\)\.$/u	$1 declares $2 FCFA ($3).
+/^(.+?) demande un code de réinitialisation\.$/u	$1 requests a reset code.
+/^(.+?) a accepté ta demande : vous pouvez discuter\.$/u	$1 accepted your request: you can chat.
+/^(.+?) a commenté ta publication\.$/u	$1 commented on your post.
+/^Par (.+?) · (\d\d\/\d\d\/\d{4})$/u	By $1 · $2
+/^Par ([A-ZÉ].+)$/u	By $1
+/^Délégué : (.+)$/u	Representative: $1
+/^Responsable : (.+)$/u	Head: $1
+/^Responsable · (.+)$/u	Head · $1
+/^Délégué de classe · (.+)$/u	Class representative · $1
+/^Tu es délégué\(e\) de (.+?)\.?$/u	You are the representative of $1.
+/^Tu n'es plus responsable de la filière (.+?)\.$/u	You are no longer head of the $1 program.
+/^Année académique (\d{4}-\d{4})$/u	Academic year $1
+/^Frais annuels : (.+) FCFA$/u	Annual fees: $1 FCFA
+/^(.+) FCFA \/ an$/u	$1 FCFA / year
+/^Étudiant\(e\) à l'IUWAU · (.+)$/u	Student at IUWAU · $1
+/^© (\d{4}) Institut Universitaire West Africa Union — Plateforme IUWAU$/u	© $1 West Africa Union University Institute — IUWAU Platform
+/^Question anti-robot : combien font (\d+) \+ (\d+) \?$/u	Anti-robot question: what is $1 + $2?
+/^modifié · (.+)$/u	edited · $1
+/^🚫 Tu as supprimé ce message$/u	🚫 You deleted this message
+/^(\d+) élément\(s\) attendent ta validation$/u	$1 item(s) awaiting your approval
+/^(\d\d\/\d\d\/\d{4}) à (.+)$/u	$1 at $2
+/^(\d\d:\d\d) – (\d\d:\d\d) · (.+)$/u	$1 – $2 · $3
+/^(.+) · (\d+) crédits$/u	$1 · $2 credits
+/^Ma classe \((\d+) étudiants?\)$/u	My class ($1 students)
+/^(\d+) étudiant\(s\)$/u	$1 student(s)
+/^Mes amis \((\d+)\) et groupes$/u	My friends ($1) and groups
+/^nommé\(e\) le (.+)$/u	appointed on $1
+/^Tu es délégué\(e\) de (.+)$/u	You are the representative of $1
+/^Délégué (.+)$/u	Representative $1
+/^Lundi$/u	Monday
+/^Reste à payer \((.+)\)$/u	Remaining to pay ($1)
+/^Encaissé sur (.+) FCFA$/u	Collected out of $1 FCFA
+/^(\d+) % des frais sont réglés\.$/u	$1% of fees are paid.
+/^(\d+) paiement\(s\) déclaré\(s\) à vérifier · (.+) FCFA encaissés aujourd'hui$/u	$1 declared payment(s) to verify · $2 FCFA collected today
+/^(\d+) cours · (\d+) étudiant\(s\) concerné\(s\) · (\d+) séance\(s\) par semaine$/u	$1 course(s) · $2 student(s) concerned · $3 session(s) per week
+/^(\d+) événement\(s\) · (\d+) identifiant\(s\) avec échecs de connexion ces dernières 24 h\.$/u	$1 event(s) · $2 user(s) with failed logins in the last 24 h.
+/^: (\d+) étudiant\(s\), (\d+) professeur\(s\), (\d+) paiement\(s\), (\d+) contribution\(s\)\.$/u	: $1 student(s), $2 teacher(s), $3 payment(s), $4 contribution(s).
+/^Résultats \((\d+) étudiant\(s\)\)$/u	Results ($1 student(s))

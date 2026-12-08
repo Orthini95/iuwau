@@ -4,7 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/uploads.php';
 $u = require_role('etudiant', 'admin');
 $id = (int)get_str('id');
-$st = db()->prepare('SELECT m.image, m.conversation_id, s.id AS signale FROM messages_prives m LEFT JOIN messages_signales s ON s.message_id = m.id WHERE m.id = ? LIMIT 1');
+$st = db()->prepare('SELECT m.image, m.supprime, m.conversation_id, s.id AS signale FROM messages_prives m LEFT JOIN messages_signales s ON s.message_id = m.id WHERE m.id = ? LIMIT 1');
 $st->execute([$id]);
 $m = $st->fetch();
 if (!$m || !$m['image'] || !preg_match('/^[a-f0-9]{32}\.(jpg|png|webp|gif)$/', $m['image'])) { http_response_code(404); exit('Aucune photo.'); }
@@ -13,7 +13,7 @@ if ($u['role'] === 'admin') { $ok = (bool)$m['signale']; }                    //
 else {
     $q = db()->prepare('SELECT 1 FROM conversation_membres WHERE conversation_id = ? AND user_id = ?');
     $q->execute([$m['conversation_id'], $u['id']]);
-    $ok = (bool)$q->fetchColumn();
+    $ok = (bool)$q->fetchColumn() && empty($m['supprime']);      // message supprimé : plus visible des membres
 }
 if (!$ok) { journaliser('acces_refuse', 'photo message #' . $id, (int)$u['id']); http_response_code(403); exit('Accès refusé.'); }
 $octets = fichier_lire('storage/messages/' . $m['image']);

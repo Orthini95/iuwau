@@ -69,7 +69,8 @@ $types = ['css' => 'text/css; charset=utf-8', 'js' => 'application/javascript; c
           'txt' => 'text/plain; charset=utf-8', 'ttf' => 'font/ttf', 'woff' => 'font/woff'];
 if (!isset($types[$ext])) refuser(404);
 header('Content-Type: ' . $types[$ext]);
+if ($chemin === '/sw.js') { header('Cache-Control: no-cache'); header('Service-Worker-Allowed: /'); header('Content-Length: ' . filesize($reel)); readfile($reel); return; }
 // Fichiers versionnés (?v=…) et polices : le navigateur les garde longtemps (pas de retéléchargement à chaque page)
-header('Cache-Control: public, max-age=' . (isset($_GET['v']) || in_array($ext, ['woff2', 'woff', 'ttf'], true) ? '31536000, immutable' : '86400'));
+header('Cache-Control: public, max-age=' . ((isset($_GET['v']) && preg_match('/^[a-f0-9]{10}$/', (string)$_GET['v'])) || in_array($ext, ['woff2', 'woff', 'ttf'], true) ? '31536000, immutable' : '3600, must-revalidate'));
 header('Content-Length: ' . filesize($reel));
 readfile($reel);

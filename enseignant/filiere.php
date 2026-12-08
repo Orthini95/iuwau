@@ -1,7 +1,7 @@
 <?php
 /** enseignant/filiere.php — Tableau de bord du responsable de filière. */
 require_once __DIR__ . '/../includes/auth.php';
-$u = require_role('enseignant');
+$u = require_role('enseignant', 'etudiant');
 require_responsable();
 $pdo = db();
 $fils = filieres_du_responsable((int)$u['id']);
@@ -29,7 +29,12 @@ foreach ($rows as $r) {
 }
 $taux_global = $tot ? round(100 * $okk / $tot) : null;
 
-$co = $pdo->query("SELECT f.code, us.prenom, us.nom FROM responsables_filiere r JOIN filieres f ON f.id = r.filiere_id JOIN enseignants t ON t.id = r.enseignant_id JOIN users us ON us.id = t.user_id WHERE r.filiere_id IN ($ids) AND us.id <> " . (int)$u['id'] . ' ORDER BY f.code')->fetchAll();
+$co = [];
+foreach ($fils as $ff) foreach (responsables_user_ids((int)$ff['id']) as $ru) {
+    if ($ru === (int)$u['id']) continue;
+    $x = $pdo->prepare('SELECT prenom, nom FROM users WHERE id = ?'); $x->execute([$ru]);
+    if ($r = $x->fetch()) $co[] = ['code' => $ff['code']] + $r;
+}
 $dels = $pdo->query("SELECT f.code, d.niveau, us.prenom, us.nom, us.photo FROM delegues d JOIN filieres f ON f.id = d.filiere_id JOIN etudiants e ON e.id = d.etudiant_id JOIN users us ON us.id = e.user_id WHERE d.filiere_id IN ($ids) ORDER BY f.code, d.niveau")->fetchAll();
 $nb_rap = nb_rapports_nouveaux($u);
 $titre_page = 'Ma filière';
@@ -37,7 +42,7 @@ require __DIR__ . '/../includes/header.php';
 ?>
 <div class="card">
   <h2><?= icon('shield-check') ?> Responsable de <?= e(implode(', ', array_column($fils, 'code'))) ?></h2>
-  <p class="aide">Tu fais l'appel dans toutes les classes de ta filière et tu suis la discipline des étudiants.</p>
+  <p class="aide">Tu représentes ta filière : tu suis la discipline, annonces aux étudiants, reçois les rapports des délégués<?= $u['role'] === 'enseignant' ? ' et fais l\'appel' : '' ?>.</p>
   <div class="grid" style="margin-bottom:14px">
     <div class="stat"><div><div class="n"><?= $nb_etu ?></div><div class="l">Étudiants</div></div></div>
     <div class="stat"><div><div class="n"><?= $nb_cours ?></div><div class="l">Cours</div></div></div>
@@ -45,8 +50,10 @@ require __DIR__ . '/../includes/header.php';
     <div class="stat"><div><div class="n"><?= $nb_incidents ?></div><div class="l">Incidents (30 j)</div></div></div>
   </div>
   <div class="btn-row">
-    <a class="btn" href="<?= e(url('enseignant/presences.php')) ?>"><?= icon('check') ?> Faire l'appel</a>
+    <?php if ($u['role'] === 'enseignant'): ?><a class="btn" href="<?= e(url('enseignant/presences.php')) ?>"><?= icon('check') ?> Faire l'appel</a><?php endif; ?>
     <a class="btn btn-light" href="<?= e(url('enseignant/surveillance.php')) ?>"><?= icon('eye') ?> Surveillance</a>
+    <a class="btn btn-light" href="<?= e(url('enseignant/annonces.php')) ?>"><?= icon('bell') ?> Annoncer aux étudiants</a>
+    <a class="btn btn-light" href="<?= e(url('liste_etudiants.php')) ?>"><?= icon('download') ?> Liste des étudiants</a>
     <a class="btn btn-light" href="<?= e(url('enseignant/rapports.php')) ?>"><?= icon('chat') ?> Rapports des délégués<?= $nb_rap ? ' (' . $nb_rap . ')' : '' ?></a>
   </div>
 </div>
