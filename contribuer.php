@@ -2,10 +2,6 @@
 /** contribuer.php — Étudiants et professeurs proposent une photo ou un écrit. Publication après validation de l'administration. */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/uploads.php';
-if (($cu = user()) && in_array($cu['role'], ['admin', 'secretaire'], true)) {   // le personnel valide les contributions, il n'en propose pas
-    flash('ok', 'Les contributions des étudiants et professeurs se valident depuis ton espace.');
-    redirect($cu['role'] === 'admin' ? 'admin/validations.php' : 'dashboard.php');
-}
 $u = require_role('etudiant', 'enseignant');
 $pdo = db();
 $ouvert = param_bool('contributions_ouvertes');

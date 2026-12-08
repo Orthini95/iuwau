@@ -21,12 +21,7 @@ function page_surveillance(array $u, string $retour): void
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if (post('action') === 'add') {
-                $eid = (int)post('etudiant_id');
-                if (!$eid && trim(post('matricule')) !== '') {   // grands effectifs : recherche par matricule
-                    $m = $pdo->prepare("SELECT e.id FROM etudiants e WHERE e.matricule = ?$filtre"); $m->execute([strtoupper(trim(post('matricule')))]);
-                    $eid = (int)$m->fetchColumn();
-                }
-                $type = post('type'); $grav = post('gravite');
+                $eid = (int)post('etudiant_id'); $type = post('type'); $grav = post('gravite');
                 $date = post('date_faits') ?: date('Y-m-d'); $desc = trim(post('description'));
                 if (!isset(TYPES_INCIDENT[$type]) || !isset(GRAVITES[$grav])) throw new RuntimeException('Type ou gravité invalide.');
                 if ($desc === '' || mb_strlen($desc) > 1000) throw new RuntimeException('Décris les faits (1000 caractères maximum).');
@@ -61,11 +56,7 @@ function page_surveillance(array $u, string $retour): void
         redirect($retour);
     }
 
-    $nb_etus = (int)$pdo->query("SELECT COUNT(*) FROM etudiants e JOIN users us ON us.id = e.user_id WHERE us.statut = 'actif'$filtre")->fetchColumn();
-    $liste_deroulante = $nb_etus > 0 && $nb_etus <= 300;   // au-delà : saisie du matricule (une liste de 10 000 noms serait lourde)
-    $etus = $liste_deroulante ? $pdo->query("SELECT e.id, e.matricule, us.nom, us.prenom, f.code, e.niveau FROM etudiants e JOIN users us ON us.id = e.user_id JOIN filieres f ON f.id = e.filiere_id WHERE us.statut = 'actif'$filtre ORDER BY us.nom, us.prenom")->fetchAll() : [];
-    $fe_mat = '';
-    if (isset($_GET['e']) && (int)$_GET['e'] && !$liste_deroulante) { $mm = $pdo->prepare('SELECT matricule FROM etudiants WHERE id = ?'); $mm->execute([(int)$_GET['e']]); $fe_mat = (string)$mm->fetchColumn(); }
+    $etus = $pdo->query("SELECT e.id, e.matricule, us.nom, us.prenom, f.code, e.niveau FROM etudiants e JOIN users us ON us.id = e.user_id JOIN filieres f ON f.id = e.filiere_id WHERE us.statut = 'actif'$filtre ORDER BY us.nom, us.prenom")->fetchAll();
     $fe = (int)($_GET['e'] ?? 0);
     $liste = $pdo->query("SELECT s.*, us.nom, us.prenom, e.matricule, f.code, e.niveau, a.prenom AS a_prenom, a.nom AS a_nom
         FROM surveillance s JOIN etudiants e ON e.id = s.etudiant_id JOIN users us ON us.id = e.user_id JOIN filieres f ON f.id = e.filiere_id
@@ -73,12 +64,11 @@ function page_surveillance(array $u, string $retour): void
     ?>
 <div class="card">
   <h2><?= icon('eye') ?> Nouvelle observation</h2>
-  <?php if (!$nb_etus): ?><p class="vide">Aucun étudiant dans ton périmètre.</p><?php else: ?>
+  <?php if (!$etus): ?><p class="vide">Aucun étudiant dans ton périmètre.</p><?php else: ?>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="add">
     <div class="form-grid">
-      <div class="full"><?php if ($liste_deroulante): ?><label for="etudiant_id">Étudiant</label><select id="etudiant_id" name="etudiant_id" required><option value="">— Choisir —</option>
-        <?php foreach ($etus as $x): ?><option value="<?= (int)$x['id'] ?>" <?= sel($fe, $x['id']) ?>><?= e(mb_strtoupper($x['nom']) . ' ' . $x['prenom'] . ' · ' . $x['code'] . ' ' . $x['niveau']) ?></option><?php endforeach; ?></select>
-        <?php else: ?><label for="matricule">Matricule de l'étudiant</label><input id="matricule" name="matricule" required maxlength="30" value="<?= e($fe_mat) ?>" placeholder="ex. M26000123" autocomplete="off"><?php endif; ?></div>
+      <div class="full"><label for="etudiant_id">Étudiant</label><select id="etudiant_id" name="etudiant_id" required><option value="">— Choisir —</option>
+        <?php foreach ($etus as $x): ?><option value="<?= (int)$x['id'] ?>" <?= sel($fe, $x['id']) ?>><?= e(mb_strtoupper($x['nom']) . ' ' . $x['prenom'] . ' · ' . $x['code'] . ' ' . $x['niveau']) ?></option><?php endforeach; ?></select></div>
       <div><label for="type">Type</label><select id="type" name="type"><?php foreach (TYPES_INCIDENT as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></div>
       <div><label for="gravite">Gravité</label><select id="gravite" name="gravite"><?php foreach (GRAVITES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></div>
       <div><label for="date_faits">Date des faits</label><input type="date" id="date_faits" name="date_faits" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>"></div>

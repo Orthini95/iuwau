@@ -14,7 +14,7 @@ function page_paiements(array $u, string $retour): void
                 $q0 = $pdo->prepare("SELECT e.id FROM etudiants e JOIN users u ON u.id = e.user_id WHERE e.matricule = ? AND u.statut = 'actif'"); $q0->execute([$mat]);
                 $etu = (int)$q0->fetchColumn(); $montant = (int)post('montant'); $mode = post('mode');
                 $motif = trim(post('motif')) ?: 'Scolarité'; $date = post('date_paiement') ?: date('Y-m-d');
-                $ref = ref_normaliser(post('ref_transaction'));
+                $ref = trim(post('ref_transaction'));
                 if (!$etu) throw new RuntimeException('Matricule introuvable (ou compte non actif). Vérifie le matricule de l\'étudiant.');
                 if (!in_array($mode, MODES_PAIEMENT, true)) $mode = 'Espèces';
                 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > date('Y-m-d')) throw new RuntimeException('Date invalide.');
@@ -108,7 +108,6 @@ function page_paiements(array $u, string $retour): void
   <?php foreach ($decls as $d): ?>
   <div class="dossier">
     <b><?= e($d['prenom'] . ' ' . mb_strtoupper($d['nom'])) ?></b> <small>(<?= e($d['matricule']) ?>)</small> — <b><?= e(fcfa($d['montant'])) ?></b> · <?= e($d['mode']) ?> · <?= e(date_fr($d['date_paiement'])) ?>
-    <?php foreach (alertes_declaration($pdo, $d) as $al): ?><p class="alert alert-err" style="margin:6px 0">⚠ <?= e($al) ?></p><?php endforeach; ?>
     <div class="kv"><div><span>Référence</span><b><?= e($d['reference_transaction']) ?></b></div>
       <div><span>Preuve</span><b><?= $d['preuve'] ? '<a href="' . e(url('fichier_preuve.php?id=' . (int)$d['id'])) . '" target="_blank" rel="noopener">Voir la capture</a>' : 'aucune' ?></b></div></div>
     <?php if ($d['doublons'] > 0): ?><div class="alert alert-err">⚠ Cette référence apparaît dans une autre déclaration : possible tentative de fraude.</div><?php endif; ?>

@@ -19,7 +19,6 @@ const RUBRIQUES_RESTREINTES = [
     'emploi'      => 'Emploi du temps',
     'bulletin'    => 'Bulletin de notes (PDF)',
     'attestation' => 'Attestation d\'inscription (PDF)',
-    'cours'       => 'Documents de cours',
 ];
 
 /** Tranches d'une filière (ordre croissant). */
@@ -43,13 +42,7 @@ function situation_scolarite(PDO $pdo, int $etudiant_id): array
     $st->execute([$etudiant_id]);
     $paye = (int)$st->fetchColumn();
 
-    return situation_depuis(tranches_filiere($pdo, (int)$f['filiere_id']), (int)$f['frais_scolarite'], $paye);
-}
-
-/** Calcul pur (sans requête) : permet de traiter des milliers d'étudiants avec une seule requête de données. */
-function situation_depuis(array $tr, int $frais, int $paye): array
-{
-    $f = ['frais_scolarite' => $frais];
+    $tr = tranches_filiere($pdo, (int)$f['filiere_id']);
     $du = $tr ? (int)array_sum(array_column($tr, 'montant')) : (int)$f['frais_scolarite'];
     if (!$tr && $du > 0) $tr = [['numero' => 1, 'libelle' => 'Scolarité', 'montant' => $du, 'date_limite' => null]];
     $restant = $paye; $cumul = 0; $prochaine = null;
@@ -154,66 +147,16 @@ function code_verification_recu(PDO $pdo): string
     return $c;
 }
 
-/** Référence normalisée : majuscules, sans espaces ni tirets (« mp 2312-ab » = « MP2312AB »). */
-function ref_normaliser(string $ref): string
-{
-    return preg_replace('/[\s\-_.\/]+/', '', mb_strtoupper(trim($ref)));
-}
-
-/** Expression SQL qui normalise une colonne de la même façon que ref_normaliser(). */
-const SQL_REF_NORM = "UPPER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(%s,' ',''),'-',''),'_',''),'.',''),'/',''))";
-
-/** Cette référence de transaction a-t-elle déjà servi (paiement validé ou déclaration en cours) ? Insensible à la casse et aux espaces. */
+/** Cette référence de transaction a-t-elle déjà servi (paiement validé ou déclaration en cours) ? */
 function reference_deja_utilisee(PDO $pdo, string $ref, ?int $sauf_declaration = null): bool
 {
-    $n = ref_normaliser($ref);
-    if ($n === '') return false;
-    $st = $pdo->prepare('SELECT COUNT(*) FROM paiements WHERE ' . sprintf(SQL_REF_NORM, 'ref_transaction') . ' = ? AND annule_le IS NULL');
-    $st->execute([$n]);
+    if ($ref === '') return false;
+    $st = $pdo->prepare('SELECT COUNT(*) FROM paiements WHERE ref_transaction = ? AND annule_le IS NULL');
+    $st->execute([$ref]);
     if ($st->fetchColumn() > 0) return true;
-    $st = $pdo->prepare("SELECT COUNT(*) FROM declarations_paiement WHERE " . sprintf(SQL_REF_NORM, 'reference_transaction') . " = ? AND statut IN ('attente','valide') AND id <> ?");
-    $st->execute([$n, (int)$sauf_declaration]);
+    $st = $pdo->prepare("SELECT COUNT(*) FROM declarations_paiement WHERE reference_transaction = ? AND statut IN ('attente','valide') AND id <> ?");
+    $st->execute([$ref, (int)$sauf_declaration]);
     return $st->fetchColumn() > 0;
-}
-
-/** Points d'attention pour le personnel avant de valider une déclaration : liste de textes (vide = rien d'anormal). */
-function alertes_declaration(PDO $pdo, array $d): array
-{
-    $a = [];
-    try {
-        $sit = situation_scolarite($pdo, (int)$d['etudiant_id']);
-        if ((int)$d['montant'] > $sit['reste']) $a[] = 'Montant supérieur au reste à payer (' . fcfa($sit['reste']) . ').';
-        if ($sit['reste'] === 0) $a[] = 'La scolarité de cet étudiant est déjà soldée.';
-        if (!empty($d['date_paiement']) && $d['date_paiement'] < date('Y-m-d', strtotime('-45 days'))) $a[] = 'Paiement daté de plus de 45 jours.';
-        $r = $pdo->prepare("SELECT COUNT(*) FROM declarations_paiement WHERE etudiant_id = ? AND statut = 'refuse' AND cree_le > DATE_SUB(NOW(), INTERVAL 90 DAY)");
-        $r->execute([(int)$d['etudiant_id']]);
-        if ($r->fetchColumn() >= 2) $a[] = 'Cet étudiant a déjà eu 2 déclarations refusées ou plus ces 90 derniers jours.';
-        if (empty($d['preuve'])) $a[] = 'Aucune preuve jointe (capture ou bordereau).';
-    } catch (Throwable $e) {
-    }
-    return $a;
-}
-
-/** Rappel (cloche + téléphone) à l'étudiant dont une tranche arrive à échéance (≤ 7 jours) ou est en retard. 1 rappel max tous les 3 jours. */
-function rappel_tranche(PDO $pdo, array $u): void
-{
-    try {
-        if (!empty($_SESSION['rappel_tranche_vu'])) return;
-        $_SESSION['rappel_tranche_vu'] = 1;
-        $eid = etudiant_id_connecte();
-        if (!$eid) return;
-        $sit = situation_scolarite($pdo, $eid);
-        $t = $sit['prochaine'];
-        if (!$t || empty($t['date_limite'])) return;
-        $jours = (int)floor((strtotime($t['date_limite']) - strtotime(date('Y-m-d'))) / 86400);
-        if ($jours > 7) return;
-        $x = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND titre LIKE 'Rappel de paiement%' AND cree_le > DATE_SUB(NOW(), INTERVAL 3 DAY)");
-        $x->execute([$u['id']]);
-        if ($x->fetchColumn() > 0) return;
-        $reste = max(0, $t['montant'] - $t['paye']);
-        notifier((int)$u['id'], 'Rappel de paiement', ($jours < 0 ? 'La tranche « ' . $t['libelle'] . ' » est en retard' : ($jours === 0 ? 'La tranche « ' . $t['libelle'] . ' » est à payer aujourd\'hui' : 'La tranche « ' . $t['libelle'] . ' » est à payer dans ' . $jours . ' jour(s)')) . ' : reste ' . fcfa($reste) . '.', 'etudiant/scolarite.php', $jours < 0 ? 'alerte' : 'info');
-    } catch (Throwable $e) {
-    }
 }
 
 /**

@@ -5,7 +5,7 @@ function page_rapports(array $u, string $retour): void
 {
     $pdo = db();
     $ids = null;
-    if ($u['role'] === 'enseignant' || $u['role'] === 'etudiant') $ids = array_map('intval', array_column(filieres_du_responsable((int)$u['id']), 'id'));
+    if ($u['role'] === 'enseignant') $ids = array_map('intval', array_column(filieres_du_responsable((int)$u['id']), 'id'));
     $filtre = $ids === null ? '' : ($ids ? ' AND d.filiere_id IN (' . implode(',', $ids) . ')' : ' AND 1=0');
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

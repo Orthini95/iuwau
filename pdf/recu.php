@@ -4,7 +4,6 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/documents.php';
 $u = require_role('etudiant', 'admin', 'secretaire');
 $pdo = db();
-if ($u['role'] === 'etudiant' && !dl_autorise('dl_recu_pdf')) { http_response_code(403); exit('Le téléchargement des reçus est désactivé. Demande ton reçu au secrétariat.'); }
 
 $st = $pdo->prepare(
     'SELECT p.*, e.matricule, e.niveau, us.nom, us.prenom, f.code AS filiere_code

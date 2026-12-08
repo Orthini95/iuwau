@@ -207,21 +207,12 @@ function page_scanner(array $u): void
     ?>
 <div class="card">
   <h2><?= icon('qr') ?> Comment pointer ma présence ?</h2>
-  <?php if ($u['role'] === 'enseignant'): ?>
-  <ol class="etapes">
-    <li>Arrive dans la salle de ton cours : un <b>QR code est collé sur la porte</b>.</li>
-    <li>Scanne-le avec l'<b>appareil photo</b> de ton téléphone et touche le lien (connecte-toi si besoin).</li>
-    <li>Saisis le <b>code à 4 chiffres</b> affiché par l'administration : ton heure d'arrivée est enregistrée.</li>
-  </ol>
-  <p class="aide">Pas de téléphone ? L'administration ou la secrétaire peut enregistrer ton arrivée à la main. Pour faire pointer <b>tes étudiants</b>, utilise « Pointage QR ».</p>
-<?php else: ?>
   <ol class="etapes">
     <li>Entre en salle : un <b>QR code est collé sur la porte</b>.</li>
     <li>Ouvre l'<b>appareil photo</b> de ton téléphone et vise ce QR code, puis touche le lien (connecte-toi si besoin).</li>
     <li>Tape le <b>code à 4 chiffres</b> donné par ton professeur : ton heure d'arrivée est enregistrée.</li>
   </ol>
   <p class="aide">Pas de forfait ou de téléphone ? Ton professeur ou ton responsable peut te marquer présent lui-même.</p>
-<?php endif; ?>
 </div>
 <div class="card">
   <h2>Pointages ouverts pour toi</h2>

@@ -38,7 +38,7 @@ function fichiers_en_base(): bool
 /** Garde-fou : un chemin virtuel doit avoir exactement la forme générée par nous. */
 function fichier_chemin_valide(string $rel): bool
 {
-    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves|messages|fil|documents))/[a-f0-9]{32}(_t)?\.(jpg|png|webp|gif|pdf|docx)$#', $rel);
+    return (bool)preg_match('#^(uploads/[a-z]+|storage/(pieces|preuves|messages|fil))/[a-f0-9]{32}(_t)?\.(jpg|png|webp|gif|pdf)$#', $rel);
 }
 
 /** Enregistre des octets (disque ou base). $rel = chemin virtuel, ex. uploads/photos/ab12….jpg */
@@ -77,7 +77,7 @@ function fichier_lire(string $rel): ?string
 function fichier_mime_ext(string $nom): string
 {
     return match (strtolower(pathinfo($nom, PATHINFO_EXTENSION))) {
-        'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif', 'pdf' => 'application/pdf', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', default => 'image/jpeg',
+        'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif', 'pdf' => 'application/pdf', default => 'image/jpeg',
     };
 }
 

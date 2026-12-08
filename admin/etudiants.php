@@ -28,7 +28,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$user_id) throw new RuntimeException('Étudiant introuvable.');
                 $pdo->prepare('UPDATE users SET nom=?, prenom=?, email=? WHERE id=?')->execute([$nom, $prenom, $email, $user_id]);
                 if ($mdp !== '') $pdo->prepare('UPDATE users SET mot_de_passe=? WHERE id=?')->execute([password_hash($mdp, PASSWORD_DEFAULT), $user_id]);
-                if ($mdp !== '') oublier_connexion((int)$user_id, true);
                 $pdo->prepare('UPDATE etudiants SET filiere_id=?, niveau=?, sexe=?, telephone=?, date_naissance=?, lieu_naissance=? WHERE id=?')
                     ->execute([$filiere_id, $niveau, $sexe, $tel ?: null, $naissance, $lieu, $id]);
                 flash('ok', 'Étudiant modifié.');

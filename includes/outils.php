@@ -29,7 +29,6 @@ function notifier(int $user_id, string $titre, string $message, string $lien = '
     try {
         db()->prepare('INSERT INTO notifications (user_id, titre, message, lien, type) VALUES (?,?,?,?,?)')
             ->execute([$user_id, mb_substr($titre, 0, 150), mb_substr($message, 0, 500), $lien !== '' ? $lien : null, $type]);
-        if (is_file(__DIR__ . '/webpush.php')) { require_once __DIR__ . '/webpush.php'; push_envoyer($user_id, $titre, $message, $lien); }
     } catch (Throwable $ex) {
     }
 }
@@ -85,57 +84,14 @@ function nb_validations(): array
 
 // ---------- Filière dont l'enseignant est responsable ----------
 /** Filières dont l'utilisateur (enseignant) est le responsable. */
-function resp_etu_table(): void
-{
-    // Responsables de filière ÉTUDIANTS (nommés par l'administration) — table créée automatiquement
-    if (!empty($_SESSION['resp_etu_ok'])) return;
-    try {
-        db()->exec('CREATE TABLE IF NOT EXISTS responsables_etudiants (
-            id INT AUTO_INCREMENT PRIMARY KEY, filiere_id INT NOT NULL, etudiant_id INT NOT NULL, nomme_par INT NULL,
-            nomme_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            rang TINYINT NOT NULL DEFAULT 1,
-            UNIQUE KEY uniq_resp_etu (filiere_id, etudiant_id), INDEX idx_resp_etu (etudiant_id)) ENGINE=InnoDB');
-        if (!db()->query("SHOW COLUMNS FROM responsables_etudiants LIKE 'rang'")->fetch()) db()->exec('ALTER TABLE responsables_etudiants ADD COLUMN rang TINYINT NOT NULL DEFAULT 1');
-        $_SESSION['resp_etu_ok'] = 1;
-    } catch (PDOException $e) { /* base en lecture seule : on ignore */ }
-}
-
-/** Filières dont l'utilisateur est responsable (étudiant nommé, ou professeur nommé auparavant). */
-function cache_session(string $cle, int $ttl, callable $f)
-{
-    $c = $_SESSION['_cache'][$cle] ?? null;
-    if (is_array($c) && time() - $c[0] < $ttl) return $c[1];
-    $v = $f();
-    $_SESSION['_cache'][$cle] = [time(), $v];
-    return $v;
-}
-
 function filieres_du_responsable(int $user_id): array
 {
     static $cache = [];
     if (!isset($cache[$user_id])) {
-        $cache[$user_id] = cache_session('resp' . $user_id, 60, fn() => filieres_du_responsable_sql($user_id));
-    }
-    return $cache[$user_id];
-}
-
-function filieres_du_responsable_sql(int $user_id): array
-{
-    static $cache = [];
-    if (!isset($cache[$user_id])) {
-        resp_etu_table();
-        try {
-            $st = db()->prepare(
-                'SELECT f.id, f.code, f.nom FROM filieres f JOIN responsables_filiere r ON r.filiere_id = f.id JOIN enseignants t ON t.id = r.enseignant_id WHERE t.user_id = ?
-                 UNION
-                 SELECT f.id, f.code, f.nom FROM filieres f JOIN responsables_etudiants r ON r.filiere_id = f.id JOIN etudiants e ON e.id = r.etudiant_id WHERE e.user_id = ?
-                 ORDER BY code'
-            );
-            $st->execute([$user_id, $user_id]);
-        } catch (PDOException $e) {
-            $st = db()->prepare('SELECT f.id, f.code, f.nom FROM filieres f JOIN responsables_filiere r ON r.filiere_id = f.id JOIN enseignants t ON t.id = r.enseignant_id WHERE t.user_id = ? ORDER BY f.code');
-            $st->execute([$user_id]);
-        }
+        $st = db()->prepare(
+            'SELECT f.id, f.code, f.nom FROM filieres f JOIN responsables_filiere r ON r.filiere_id = f.id JOIN enseignants t ON t.id = r.enseignant_id WHERE t.user_id = ? ORDER BY f.code'
+        );
+        $st->execute([$user_id]);
         $cache[$user_id] = $st->fetchAll();
     }
     return $cache[$user_id];
@@ -143,21 +99,7 @@ function filieres_du_responsable_sql(int $user_id): array
 
 function est_responsable(?array $u): bool
 {
-    return $u && in_array($u['role'], ['enseignant', 'etudiant'], true) && filieres_du_responsable((int)$u['id']) !== [];
-}
-
-/** user_id de tous les responsables d'une filière (étudiants et professeurs). */
-function responsables_user_ids(int $filiere_id): array
-{
-    resp_etu_table();
-    $ids = [];
-    $q = db()->prepare('SELECT t.user_id FROM responsables_filiere r JOIN enseignants t ON t.id = r.enseignant_id WHERE r.filiere_id = ?'); $q->execute([$filiere_id]);
-    $ids = $q->fetchAll(PDO::FETCH_COLUMN);
-    try {
-        $q = db()->prepare('SELECT e.user_id FROM responsables_etudiants r JOIN etudiants e ON e.id = r.etudiant_id WHERE r.filiere_id = ?'); $q->execute([$filiere_id]);
-        $ids = array_merge($ids, $q->fetchAll(PDO::FETCH_COLUMN));
-    } catch (PDOException $e) {}
-    return array_map('intval', $ids);
+    return $u && $u['role'] === 'enseignant' && filieres_du_responsable((int)$u['id']) !== [];
 }
 
 // ---------- Délégué de classe (un par filière + niveau) ----------
@@ -166,11 +108,9 @@ function delegation_de(int $user_id): ?array
 {
     static $cache = [];
     if (!array_key_exists($user_id, $cache)) {
-        $cache[$user_id] = cache_session('deleg' . $user_id, 60, function () use ($user_id) {
-            $st = db()->prepare('SELECT d.id, d.filiere_id, d.niveau, d.etudiant_id, f.code, f.nom AS filiere FROM delegues d JOIN etudiants e ON e.id = d.etudiant_id JOIN filieres f ON f.id = d.filiere_id WHERE e.user_id = ?');
-            $st->execute([$user_id]);
-            return $st->fetch() ?: null;
-        });
+        $st = db()->prepare('SELECT d.id, d.filiere_id, d.niveau, d.etudiant_id, f.code, f.nom AS filiere FROM delegues d JOIN etudiants e ON e.id = d.etudiant_id JOIN filieres f ON f.id = d.filiere_id WHERE e.user_id = ?');
+        $st->execute([$user_id]);
+        $cache[$user_id] = $st->fetch() ?: null;
     }
     return $cache[$user_id];
 }
@@ -185,7 +125,7 @@ function nb_rapports_nouveaux(array $u): int
 {
     if ($u['role'] === 'admin' && isset($GLOBALS['_pre']['rapports_admin'])) return (int)$GLOBALS['_pre']['rapports_admin'];
     $sql = "SELECT COUNT(*) FROM rapports_delegue r JOIN delegues d ON d.id = r.delegue_id WHERE r.statut = 'nouveau'";
-    if ($u['role'] === 'enseignant' || $u['role'] === 'etudiant') {
+    if ($u['role'] === 'enseignant') {
         $ids = array_map('intval', array_column(filieres_du_responsable((int)$u['id']), 'id'));
         if (!$ids) return 0;
         $sql .= ' AND d.filiere_id IN (' . implode(',', $ids) . ')';

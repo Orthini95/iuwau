@@ -2,20 +2,14 @@
 /** etudiant/messages.php — Messagerie : mes discussions, mes amis, demandes, recherche, création de groupe. */
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/messagerie.php';
-$u = require_role('etudiant', 'enseignant');
+$u = require_role('etudiant');
 $pdo = db();
 $moi = (int)$u['id'];
-$prof = $u['role'] === 'enseignant';   // un enseignant écrit directement à un étudiant (sans invitation)
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = post('action'); $cible = (int)post('cible');
     try {
-        msg_sur(function () use ($pdo, $moi, $action, $cible, $u, $prof) {
-            if ($prof && $action !== 'ouvrir') throw new RuntimeException('Action non disponible.');
-            if ($prof) {
-                if (!msg_etudiant_actif($cible)) throw new RuntimeException('Étudiant introuvable.');
-                redirect('etudiant/discussion.php?id=' . msg_conversation_privee($moi, $cible));
-            }
+        msg_sur(function () use ($pdo, $moi, $action, $cible, $u) {
             if ($action === 'demander') {
                 $x = msg_etudiant_actif($cible);
                 if (!$x || $cible === $moi) throw new RuntimeException('Étudiant introuvable.');
@@ -68,10 +62,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ----- Données -----
-msg_sur(fn() => msg_colonnes());
 $q = trim(get_str('q'));
-$d = msg_sur(function () use ($pdo, $moi, $q, $prof) {
-    $convs = msg_liste_convs($moi);
+$d = msg_sur(function () use ($pdo, $moi, $q) {
+    $st = $pdo->prepare("SELECT c.id, c.type, c.titre, c.maj_le, cm.lu_jusqua,
+          (SELECT COUNT(*) FROM messages_prives m WHERE m.conversation_id = c.id AND m.id > cm.lu_jusqua AND m.auteur_id <> ?) AS non_lus,
+          (SELECT CONCAT(IFNULL(m.texte, '📷 Photo')) FROM messages_prives m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS dernier,
+          (SELECT u2.prenom FROM conversation_membres c2 JOIN users u2 ON u2.id = c2.user_id WHERE c2.conversation_id = c.id AND c2.user_id <> ? AND c.type = 'prive' LIMIT 1) AS ap,
+          (SELECT u2.nom FROM conversation_membres c2 JOIN users u2 ON u2.id = c2.user_id WHERE c2.conversation_id = c.id AND c2.user_id <> ? AND c.type = 'prive' LIMIT 1) AS an,
+          (SELECT u2.photo FROM conversation_membres c2 JOIN users u2 ON u2.id = c2.user_id WHERE c2.conversation_id = c.id AND c2.user_id <> ? AND c.type = 'prive' LIMIT 1) AS aph,
+          (SELECT c2.user_id FROM conversation_membres c2 WHERE c2.conversation_id = c.id AND c2.user_id <> ? AND c.type = 'prive' LIMIT 1) AS aid,
+          (SELECT m.auteur_id FROM messages_prives m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS dernier_auteur,
+          (SELECT NOT EXISTS (SELECT 1 FROM conversation_membres cm WHERE cm.conversation_id = m.conversation_id AND cm.user_id <> m.auteur_id AND cm.lu_jusqua < m.id) FROM messages_prives m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS dernier_lu
+        FROM conversations c JOIN conversation_membres cm ON cm.conversation_id = c.id AND cm.user_id = ?
+        ORDER BY IFNULL(c.maj_le, c.cree_le) DESC LIMIT 60");
+    $st->execute([$moi, $moi, $moi, $moi, $moi, $moi]);
+    $convs = $st->fetchAll();
     $rec = $pdo->prepare("SELECT u.id, u.nom, u.prenom, u.photo FROM amities a JOIN users u ON u.id = a.demandeur_id WHERE a.destinataire_id = ? AND a.statut = 'attente' ORDER BY a.cree_le DESC");
     $rec->execute([$moi]);
     $res = [];
@@ -81,10 +86,10 @@ $d = msg_sur(function () use ($pdo, $moi, $q, $prof) {
             WHERE u.role = 'etudiant' AND u.statut = 'actif' AND u.id <> ? AND (CONCAT(u.prenom,' ',u.nom) LIKE ? OR CONCAT(u.nom,' ',u.prenom) LIKE ? OR e.matricule LIKE ?) ORDER BY u.prenom LIMIT 15");
         $s->execute([$moi, $like, $like, $like]);
         $res = $s->fetchAll();
-        foreach ($res as &$r) $r['rel'] = $prof ? 'amis' : msg_relation($moi, (int)$r['id']);
+        foreach ($res as &$r) $r['rel'] = msg_relation($moi, (int)$r['id']);
         unset($r);
     }
-    $amis = $prof ? [] : msg_amis($moi);
+    $amis = msg_amis($moi);
     $notes = [];
     $ids = array_merge([$moi], array_keys($amis));
     foreach ($pdo->query('SELECT user_id, texte FROM messagerie_notes WHERE cree_le > (NOW() - INTERVAL 24 HOUR) AND user_id IN (' . implode(',', array_map('intval', $ids)) . ')')->fetchAll() as $n) $notes[(int)$n['user_id']] = $n['texte'];
@@ -96,10 +101,9 @@ $pres = presence_de(array_merge(array_keys($amis), array_filter(array_column($co
 $titre_page = 'Messages';
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="cf cf-accueil">
-<div class="cf-liste"><div class="msgr" data-auto-liste>
+<div class="msgr" data-auto-liste>
   <form method="get" class="msgr-recherche" action="<?= e(url('etudiant/messages.php')) ?>">
-    <span class="msgr-loupe"><?= icon('search') ?></span><input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= $prof ? 'Chercher un étudiant (nom ou matricule)' : 'Chercher un camarade' ?>" minlength="2" autocomplete="off" aria-label="Rechercher">
+    <span class="msgr-loupe"><?= icon('search') ?></span><input type="search" name="q" value="<?= e($q) ?>" placeholder="Chercher un camarade" minlength="2" autocomplete="off" aria-label="Rechercher un camarade">
   </form>
 
 <?php if ($q !== ''): ?>
@@ -119,7 +123,6 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
   <!-- Notes et amis : touche un ami pour lui écrire -->
-  <?php if (!$prof): ?>
   <div class="msgr-bande" aria-label="Notes et amis">
     <details class="note-moi">
       <summary><?php if (isset($notes[$moi])): ?><span class="note-bulle"><?= e($notes[$moi]) ?></span><?php endif; ?><?= avatar($u) ?><span class="note-plus">+</span><span><?= isset($notes[$moi]) ? 'Ta note' : 'Ta note' ?></span></summary>
@@ -133,7 +136,6 @@ require __DIR__ . '/../includes/header.php';
       <button type="submit" title="Écrire à <?= e($a['prenom']) ?>"><?php if (isset($notes[$aid])): ?><span class="note-bulle"><?= e($notes[$aid]) ?></span><?php endif; ?><?= msg_avatar($a, msg_en_ligne($pres[$aid] ?? null)) ?><span><?= e($a['prenom']) ?></span></button></form>
     <?php endforeach; ?>
   </div>
-  <?php endif; ?>
 
 <?php if ($recues): ?>
   <div class="msgr-section"><h3>Invitations (<?= count($recues) ?>)</h3></div>
@@ -146,12 +148,16 @@ require __DIR__ . '/../includes/header.php';
 
   <div class="msgr-section"><h3>Discussions</h3></div>
   <div class="msgr-liste">
-    <?php if (!$convs): ?><div class="msgr-vide"><?= icon('chat') ?><p><b>Aucune discussion</b></p><p class="aide"><?= $prof ? 'Cherche un étudiant (nom ou matricule) ou choisis un responsable / délégué ci-dessous.' : 'Cherche un camarade dans la barre ci-dessus pour lui envoyer une invitation.' ?></p></div><?php endif; ?>
-    <?= msg_html_convs($convs, $moi, $pres) ?>
+    <?php if (!$convs): ?><div class="msgr-vide"><?= icon('chat') ?><p><b>Aucune discussion</b></p><p class="aide">Cherche un camarade dans la barre ci-dessus pour lui envoyer une invitation.</p></div><?php endif; ?>
+    <?php foreach ($convs as $c): $nom = $c['type'] === 'groupe' ? ($c['titre'] ?: 'Groupe') : trim(($c['ap'] ?? '') . ' ' . ($c['an'] ?? '')); $mien = (int)($c['dernier_auteur'] ?? 0) === $moi; ?>
+    <a class="msgr-conv<?= $c['non_lus'] ? ' nonlu' : '' ?>" href="<?= e(url('etudiant/discussion.php?id=' . (int)$c['id'])) ?>">
+      <?php if ($c['type'] === 'groupe'): ?><span class="avatar avatar-groupe"><?= icon('users') ?></span><?php else: echo msg_avatar(['prenom' => $c['ap'], 'nom' => $c['an'], 'photo' => $c['aph']], msg_en_ligne($pres[(int)$c['aid']] ?? null)); endif; ?>
+      <span class="msgr-texte"><b><?= e($nom) ?></b><small><?php if ($mien && $c['dernier']): ?><span class="coches <?= $c['dernier_lu'] ? 'c2' : 'c0' ?>"><?= $c['dernier_lu'] ? '✓✓' : '✓' ?></span> <?php endif; ?><?= e(mb_strimwidth((string)($c['dernier'] ?? 'Dis bonjour 👋'), 0, 60, '…')) ?></small></span>
+      <span class="msgr-droite"><time><?= $c['maj_le'] ? e(msg_heure($c['maj_le'])) : '' ?></time><?php if ($c['non_lus']): ?><i class="msgr-point"><?= (int)$c['non_lus'] ?></i><?php endif; ?></span></a>
+    <?php endforeach; ?>
   </div>
 
-  <?= $prof ? msg_bloc_suggestions(msg_suggestions_prof(8), 'etudiant/messages.php', true) : msg_bloc_suggestions(msg_suggestions($moi, 6)) ?>
-  <?php if (!$prof): ?><details class="card msgr-groupe"><summary><?= icon('users') ?> Mes amis (<?= count($amis) ?>) et groupes</summary>
+  <details class="card msgr-groupe"><summary><?= icon('users') ?> Mes amis (<?= count($amis) ?>) et groupes</summary>
     <?php if (!$amis): ?><p class="aide mt">Tes amis acceptés apparaîtront ici.</p><?php endif; ?>
     <?php foreach ($amis as $a): $aid = (int)$a['id']; ?>
     <div class="msgr-conv" style="padding-left:0;padding-right:0"><a href="<?= e(url('membre.php?id=' . $aid)) ?>" class="fil-av"><?= msg_avatar($a, msg_en_ligne($pres[$aid] ?? null)) ?></a><span class="msgr-texte"><b><?= e($a['prenom'] . ' ' . $a['nom']) ?></b><small><?= e(msg_presence_libelle($pres[$aid] ?? null)) ?></small></span>
@@ -167,8 +173,6 @@ require __DIR__ . '/../includes/header.php';
       <div class="msg-choix"><?php foreach ($amis as $a): ?><label class="msg-case"><input type="checkbox" name="membres[]" value="<?= (int)$a['id'] ?>"> <?= e($a['prenom'] . ' ' . $a['nom']) ?></label><?php endforeach; ?></div>
       <button class="btn mt" type="submit"><?= icon('check') ?> Créer le groupe</button></form>
     <?php endif; ?>
-  </details><?php endif; ?>
-</div></div>
-<div class="cf-vide"><span class="cf-vide-ic"><?= icon('chat') ?></span><h2>Tes messages</h2><p class="aide">Choisis une discussion à gauche, ou cherche un camarade pour lui envoyer une invitation.</p></div>
+  </details>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

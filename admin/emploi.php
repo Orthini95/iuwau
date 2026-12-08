@@ -31,13 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ((int)$o['filiere_id'] === (int)$c['filiere_id'] && $o['niveau'] === $c['niveau']) throw new RuntimeException('Conflit : la classe ' . $c['filiere'] . ' ' . $c['niveau'] . ' a déjà un cours (' . $o['code'] . ') à ce moment-là.');
             }
             $pdo->prepare('INSERT INTO emploi_du_temps (cours_id, jour, heure_debut, heure_fin, salle) VALUES (?,?,?,?,?)')->execute([$cours_id, $jour, $debut, $fin, $salle ?: null]);
-            require_once __DIR__ . '/../includes/webpush.php';
-            notifier_programme((int)$cours_id, 'nouvelle séance le ' . $jour . ' de ' . substr($debut, 0, 5) . ' à ' . substr($fin, 0, 5) . ($salle !== '' ? ' en ' . $salle : ''));
             flash('ok', 'Séance ajoutée.');
         } elseif ($action === 'delete') {
-            $sc = $pdo->prepare('SELECT cours_id, jour, heure_debut FROM emploi_du_temps WHERE id = ?'); $sc->execute([(int)post('id')]); $sc = $sc->fetch();
             $pdo->prepare('DELETE FROM emploi_du_temps WHERE id = ?')->execute([(int)post('id')]);
-            if ($sc) { require_once __DIR__ . '/../includes/webpush.php'; notifier_programme((int)$sc['cours_id'], 'séance du ' . $sc['jour'] . ' à ' . substr($sc['heure_debut'], 0, 5) . ' annulée'); }
             flash('ok', 'Séance supprimée.');
         }
     } catch (RuntimeException $ex) {

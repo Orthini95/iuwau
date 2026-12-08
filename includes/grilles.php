@@ -14,7 +14,6 @@ require_once __DIR__ . '/helpers.php';
  */
 function cours_autorises(PDO $pdo, array $u, string $usage = 'notes'): array
 {
-    unset($_SESSION['_cache']);   // autorisation : pas de cache
     $sql = 'SELECT c.id, c.code, c.intitule, c.filiere_id, c.niveau, c.semestre, f.code AS filiere_code
             FROM cours c JOIN filieres f ON f.id = c.filiere_id';
     $params = [];

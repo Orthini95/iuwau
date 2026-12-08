@@ -44,19 +44,12 @@ function nav_items(string $espace): array
         case 'etudiant':
             $g1 = 'Mon parcours'; $g2 = 'Vie universitaire'; $g3 = 'Mon compte';
             $deleg = $u ? delegation_de((int)$u['id']) : null;
-            $respE = $u ? filieres_du_responsable((int)$u['id']) : [];
             require_once __DIR__ . '/messagerie.php';
             $nb_msg = $u ? msg_non_lus((int)$u['id']) + msg_demandes_recues((int)$u['id']) : 0;
             return array_values(array_filter([
-                $respE ? ni('enseignant/filiere.php', 'Ma filière', 'layers', ['mobile' => false, 'groupe' => 'Responsable · ' . implode(', ', array_column($respE, 'code'))]) : null,
-                $respE ? ni('enseignant/annonces.php', 'Annoncer', 'bell', ['mobile' => false, 'groupe' => 'Responsable · ' . implode(', ', array_column($respE, 'code'))]) : null,
-                $respE ? ni('enseignant/surveillance.php', 'Surveillance', 'eye', ['mobile' => false, 'groupe' => 'Responsable · ' . implode(', ', array_column($respE, 'code'))]) : null,
-                $respE ? ni('enseignant/rapports.php', 'Rapports délégués', 'chat', ['mobile' => false, 'badge' => nb_rapports_nouveaux($u), 'groupe' => 'Responsable · ' . implode(', ', array_column($respE, 'code'))]) : null,
-                $respE ? ni('liste_etudiants.php', 'Liste des étudiants', 'download', ['mobile' => false, 'groupe' => 'Responsable · ' . implode(', ', array_column($respE, 'code'))]) : null,
                 $deleg ? ni('etudiant/delegation.php', 'Délégué', 'users', ['mobile' => false, 'groupe' => 'Délégué de classe · ' . $deleg['code'] . ' ' . $deleg['niveau']]) : null,
                 ni('etudiant/accueil.php', 'Accueil', 'home', ['groupe' => $g1]),
                 ni('etudiant/notes.php', 'Notes', 'book', ['groupe' => $g1]),
-                dl_autorise('documents_actif') ? ni('documents.php', 'Documents', 'file', ['mobile' => false, 'groupe' => $g1]) : null,
                 ni('etudiant/emploi.php', 'Emploi', 'calendar', ['groupe' => $g1]),
                 ni('etudiant/scanner.php', 'Pointer', 'qr', ['groupe' => $g1]),
                 ni('etudiant/presences.php', 'Présences', 'check-sq', ['mobile' => false, 'groupe' => $g1]),
@@ -68,34 +61,27 @@ function nav_items(string $espace): array
                 ni('notifications.php', 'Notifications', 'inbox', ['mobile' => false, 'badge' => $notifs, 'groupe' => $g3]),
                 ni('ma_page.php', 'Ma page publique', 'user', ['mobile' => false, 'groupe' => $g3]),
                 ni('profil.php', 'Mon profil', 'user', ['mobile' => false, 'groupe' => $g3]),
-                ni('parametres.php', 'Paramètres', 'sliders', ['mobile' => false, 'groupe' => $g3]),
                 ni('site/accueil.php', 'Site de l\'université', 'globe', ['mobile' => false, 'groupe' => $g3]),
             ]));
         case 'enseignant':
-            require_once __DIR__ . '/messagerie.php';
             $resp = $u ? filieres_du_responsable((int)$u['id']) : [];
             $g1 = 'Mon enseignement'; $g2 = $resp ? 'Ma filière · ' . implode(', ', array_column($resp, 'code')) : ''; $g3 = 'Mon compte';
             return array_values(array_filter([
                 ni('enseignant/accueil.php', 'Accueil', 'home', ['groupe' => $g1]),
                 ni('enseignant/emploi.php', 'Emploi', 'calendar', ['groupe' => $g1]),
-                dl_autorise('documents_actif') ? ni('documents.php', 'Documents', 'file', ['mobile' => false, 'groupe' => $g1]) : null,
                 ni('enseignant/notes.php', 'Notes', 'book', ['groupe' => $g1]),
                 ni('enseignant/presences.php', 'Présences', 'check-sq', ['groupe' => $g1]),
                 ni('enseignant/qr.php', 'Pointage QR', 'qr', ['mobile' => false, 'groupe' => $g1]),
                 ni('enseignant/scanner.php', 'Mon arrivée', 'camera', ['mobile' => false, 'groupe' => $g1]),
                 ni('fil.php', 'Actualités', 'globe', ['mobile' => !$resp, 'groupe' => $g1]),
-                ni('etudiant/messages.php', 'Messages', 'chat', ['badge' => $u ? msg_non_lus((int)$u['id']) : 0, 'groupe' => $g1]),
                 ni('communiques.php', 'Annonces', 'bell', ['badge' => $non_lus, 'mobile' => false, 'groupe' => $g1]),
                 $resp ? ni('enseignant/filiere.php', 'Ma filière', 'layers', ['groupe' => $g2]) : null,
-                ni('liste_etudiants.php', 'Liste des étudiants', 'download', ['mobile' => false, 'groupe' => $resp ? $g2 : $g1]),
-                $resp ? ni('enseignant/annonces.php', 'Annoncer', 'bell', ['mobile' => false, 'groupe' => $g2]) : null,
                 $resp ? ni('enseignant/surveillance.php', 'Surveillance', 'eye', ['mobile' => false, 'groupe' => $g2]) : null,
                 $resp ? ni('enseignant/rapports.php', 'Rapports délégués', 'chat', ['mobile' => false, 'badge' => nb_rapports_nouveaux($u), 'groupe' => $g2]) : null,
                 $contrib ? ni('contribuer.php', 'Proposer un contenu', 'camera', ['mobile' => false, 'groupe' => $g3]) : null,
                 ni('notifications.php', 'Notifications', 'inbox', ['mobile' => false, 'badge' => $notifs, 'groupe' => $g3]),
                 ni('ma_page.php', 'Ma page publique', 'user', ['mobile' => false, 'groupe' => $g3]),
                 ni('profil.php', 'Mon profil', 'user', ['mobile' => false, 'groupe' => $g3]),
-                ni('parametres.php', 'Paramètres', 'sliders', ['mobile' => false, 'groupe' => $g3]),
                 ni('site/accueil.php', 'Site de l\'université', 'globe', ['mobile' => false, 'groupe' => $g3]),
             ]));
         case 'secretaire':
@@ -103,17 +89,11 @@ function nav_items(string $espace): array
             return array_values(array_filter([
                 ni('secretaire/accueil.php', 'Accueil', 'home', ['groupe' => $g1]),
                 ni('secretaire/paiements.php', 'Paiements', 'wallet', ['badge' => nb_declarations_attente(), 'groupe' => $g1]),
-                ni('secretaire/etudiants.php', 'Étudiants', 'user', ['groupe' => $g1]),
                 ni('secretaire/moyens.php', 'Où payer', 'building', ['groupe' => $g1]),
-                ni('documents.php', 'Documents', 'file', ['mobile' => false, 'groupe' => $g1]),
-                ni('relances.php', 'Relances paiement', 'wallet', ['mobile' => false, 'groupe' => $g1]),
-                ni('secretaire/reinitialisations.php', 'Codes mot de passe', 'key', ['mobile' => false, 'groupe' => $g1]),
-                ni('secretaire/nominations.php', 'Nominations', 'shield-check', ['mobile' => false, 'groupe' => $g1]),
                 ni('secretaire/emplois.php', 'Emplois du temps', 'calendar', ['mobile' => false, 'groupe' => $g1]),
                 ni('communiques.php', 'Annonces', 'bell', ['badge' => $non_lus, 'groupe' => $g1]),
                 ni('notifications.php', 'Notifications', 'inbox', ['badge' => $notifs, 'groupe' => $g2]),
                 ni('profil.php', 'Mon profil', 'user', ['mobile' => false, 'groupe' => $g2]),
-                ni('parametres.php', 'Paramètres', 'sliders', ['mobile' => false, 'groupe' => $g2]),
                 ni('site/accueil.php', 'Site de l\'université', 'globe', ['mobile' => false, 'groupe' => $g2]),
             ]));
         case 'admin':
@@ -123,12 +103,10 @@ function nav_items(string $espace): array
                 ni('admin/accueil.php', 'Accueil', 'home', ['groupe' => $g1]),
                 ni('admin/validations.php', 'Validations', 'shield-check', ['badge' => $nv['total'], 'groupe' => $g1]),
                 ni('admin/etudiants.php', 'Étudiants', 'users', ['groupe' => $g2]),
-                ni('liste_etudiants.php', 'Listes à télécharger', 'download', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/enseignants.php', 'Professeurs', 'briefcase', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/filieres.php', 'Filières', 'layers', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/nominations.php', 'Nominations', 'shield-check', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/rapports.php', 'Rapports délégués', 'chat', ['mobile' => false, 'badge' => nb_rapports_nouveaux($u ?? ['role' => 'admin']), 'groupe' => $g2]),
-                ni('admin/reinitialisations.php', 'Codes mot de passe', 'key', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/signalements.php', 'Messages signalés', 'alert', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/fil.php', 'Modération du fil', 'alert', ['mobile' => false, 'groupe' => $g2]),
                 ni('admin/cours.php', 'Cours', 'book', ['mobile' => false, 'groupe' => $g3]),
@@ -145,7 +123,6 @@ function nav_items(string $espace): array
                 ni('admin/salles.php', 'Salles et QR', 'qr', ['mobile' => false, 'groupe' => $g3]),
                 ni('admin/emplois_pdf.php', 'Emplois (PDF)', 'calendar', ['mobile' => false, 'groupe' => $g3]),
                 ni('admin/communiques.php', 'Annonces', 'bell', ['groupe' => $g5]),
-                ni('documents.php', 'Documents', 'file', ['mobile' => false, 'groupe' => $g5]),
                 ni('admin/messages.php', 'Messages', 'inbox', ['mobile' => false, 'badge' => nb_messages_non_lus(), 'groupe' => $g5]),
                 ni('admin/galerie.php', 'Galerie', 'camera', ['mobile' => false, 'groupe' => $g5]),
                 ni('admin/ecrits.php', 'Écrits', 'pen', ['mobile' => false, 'groupe' => $g5]),
@@ -153,8 +130,6 @@ function nav_items(string $espace): array
                 ni('admin/menu.php', 'Menu', 'grid', ['desktop' => false, 'fallback' => true]),
                 ni('admin/parametres.php', 'Paramètres', 'sliders', ['mobile' => false, 'groupe' => $g6]),
                 ni('admin/journal.php', 'Journal', 'file', ['mobile' => false, 'groupe' => $g6]),
-                ni('relances.php', 'Relances paiement', 'wallet', ['mobile' => false, 'groupe' => $g6]),
-                ni('admin/etat.php', 'État et sauvegarde', 'shield-check', ['mobile' => false, 'groupe' => $g6]),
                 ni('admin/diagnostic.php', 'Diagnostic', 'sliders', ['mobile' => false, 'groupe' => $g6]),
                 ni('notifications.php', 'Notifications', 'inbox', ['mobile' => false, 'badge' => $notifs, 'groupe' => $g6]),
                 ni('profil.php', 'Mon compte', 'lock', ['mobile' => false, 'groupe' => $g6]),
